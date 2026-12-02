@@ -1,0 +1,199 @@
+--!strict
+-- Tunable gameplay values. NOTE: replicated to clients — nothing secret here,
+-- and the server never trusts a client-reported value from this file.
+
+local Types = require(script.Parent.Types)
+
+local ITEMS: { Types.ItemDef } = {
+	{ id = "hair", displayName = "Hair", rarity = "Common", weight = 700, sellPrice = 1 },
+	{
+		id = "dust_bunny",
+		displayName = "Dust Bunny",
+		rarity = "Uncommon",
+		weight = 200,
+		sellPrice = 4,
+	},
+	{ id = "dandruff", displayName = "Dandruff", rarity = "Rare", weight = 80, sellPrice = 15 },
+	{ id = "burdock", displayName = "Burdock", rarity = "Epic", weight = 18, sellPrice = 60 },
+	{
+		id = "golden_whisker",
+		displayName = "Golden Whisker",
+		rarity = "Legendary",
+		weight = 2,
+		sellPrice = 400,
+	},
+}
+
+local TOOLS: { Types.ToolDef } = {
+	{
+		id = "hand",
+		displayName = "Bare Hand",
+		price = 0,
+		patCooldown = 0.6,
+		dropsPerPat = 1,
+		luck = 0,
+	},
+	{
+		id = "rubber_glove",
+		displayName = "Rubber Glove",
+		price = 150,
+		patCooldown = 0.45,
+		dropsPerPat = 1,
+		luck = 0.05,
+	},
+	{
+		id = "fine_comb",
+		displayName = "Fine Comb",
+		price = 1200,
+		patCooldown = 0.35,
+		dropsPerPat = 2,
+		luck = 0.1,
+	},
+	{
+		id = "slicker_brush",
+		displayName = "Slicker Brush",
+		price = 8000,
+		patCooldown = 0.25,
+		dropsPerPat = 3,
+		luck = 0.2,
+	},
+	{
+		id = "vacuum",
+		displayName = "Vacuum",
+		price = 50000,
+		patCooldown = 0.12,
+		dropsPerPat = 4,
+		luck = 0.3,
+	},
+}
+
+local UPGRADES: { Types.UpgradeDef } = {
+	{
+		id = "pat_speed",
+		displayName = "Faster Pats",
+		description = "5% less time between pats",
+		baseCost = 25,
+		costGrowth = 1.35,
+		maxLevel = 20,
+	},
+	{
+		id = "pouch_size",
+		displayName = "Bigger Pouch",
+		description = "+10 pouch space",
+		baseCost = 40,
+		costGrowth = 1.4,
+		maxLevel = 30,
+	},
+	{
+		id = "luck",
+		displayName = "Lucky Paws",
+		description = "Rarer finds",
+		baseCost = 100,
+		costGrowth = 1.5,
+		maxLevel = 20,
+	},
+}
+
+local HELPERS: { Types.HelperDef } = {
+	{
+		id = "kitten",
+		displayName = "Kitten",
+		price = 500,
+		patInterval = 3,
+		maxOwned = 3,
+		color = Color3.fromRGB(235, 235, 235),
+	},
+	{
+		id = "tabby",
+		displayName = "Tabby",
+		price = 5000,
+		patInterval = 1.5,
+		maxOwned = 3,
+		color = Color3.fromRGB(205, 140, 70),
+	},
+	{
+		id = "chonk",
+		displayName = "Chonky Helper",
+		price = 40000,
+		patInterval = 0.75,
+		maxOwned = 2,
+		color = Color3.fromRGB(95, 95, 105),
+	},
+}
+
+local RARITY_TIER: { [Types.Rarity]: number } = {
+	Common = 0,
+	Uncommon = 1,
+	Rare = 2,
+	Epic = 3,
+	Legendary = 4,
+}
+
+local RARITY_COLOR: { [Types.Rarity]: Color3 } = {
+	Common = Color3.fromRGB(220, 220, 220),
+	Uncommon = Color3.fromRGB(120, 220, 120),
+	Rare = Color3.fromRGB(90, 160, 255),
+	Epic = Color3.fromRGB(190, 110, 255),
+	Legendary = Color3.fromRGB(255, 200, 60),
+}
+
+local function index<T>(list: { T }, idOf: (T) -> string): { [string]: T }
+	local map: { [string]: T } = {}
+	for _, entry in list do
+		local id = idOf(entry)
+		assert(map[id] == nil, `duplicate id {id}`)
+		map[id] = entry
+	end
+	return table.freeze(map)
+end
+
+local function freezeAll<T>(list: { T }): { T }
+	for _, entry in list do
+		table.freeze(entry :: any)
+	end
+	return table.freeze(list)
+end
+
+return table.freeze({
+	PROFILE_VERSION = 1,
+	AUTOSAVE_INTERVAL = 60,
+
+	STARTING_TOOL = "hand",
+	BASE_POUCH_SIZE = 20,
+	POUCH_PER_LEVEL = 10,
+	PAT_SPEED_PER_LEVEL = 0.05,
+	LUCK_PER_LEVEL = 0.05,
+	MIN_PAT_COOLDOWN = 0.05,
+	-- Studs beyond the belly's surface where a pat still counts.
+	PAT_REACH = 12,
+
+	ITEMS = freezeAll(ITEMS),
+	ITEMS_BY_ID = index(ITEMS, function(item: Types.ItemDef)
+		return item.id
+	end),
+	TOOLS = freezeAll(TOOLS),
+	TOOLS_BY_ID = index(TOOLS, function(tool: Types.ToolDef)
+		return tool.id
+	end),
+	UPGRADES = freezeAll(UPGRADES),
+	UPGRADES_BY_ID = index(UPGRADES, function(upgrade: Types.UpgradeDef)
+		return upgrade.id
+	end),
+	HELPERS = freezeAll(HELPERS),
+	HELPERS_BY_ID = index(HELPERS, function(helper: Types.HelperDef)
+		return helper.id
+	end),
+
+	RARITY_TIER = table.freeze(RARITY_TIER),
+	RARITY_COLOR = table.freeze(RARITY_COLOR),
+
+	-- Published place ids. Set both after publishing (see README).
+	PLACES = table.freeze({
+		LOBBY = 0,
+		GAME = 0,
+	}),
+	-- Host plus friends. Also set the game place's Max Players to this.
+	MAX_PARTY_SIZE = 6,
+	-- Only the host's Roblox friends may join their party.
+	PARTY_FRIENDS_ONLY = true,
+})

@@ -1,0 +1,14 @@
+[package]
+name = "14facundocabrera/cat-belly-groomer"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+
+# No packages yet. When you add one, run `wally install` and map the
+# generated Packages/ folder into ReplicatedStorage in both project files.
+[dependencies]
+# Promise = "evaera/promise@4"
+# Trove = "sleitnick/trove@1"
+
+[server-dependencies]
+# ProfileStore = "loleris/profilestore@1"

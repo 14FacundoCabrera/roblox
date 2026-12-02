@@ -1,0 +1,76 @@
+--!strict
+-- Shared type definitions. Types that cross the client/server boundary
+-- (remote payloads, profile schema) live here so both sides agree.
+
+export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary"
+
+-- Something you pick up off the cat and sell.
+export type ItemDef = {
+	id: string,
+	displayName: string,
+	rarity: Rarity,
+	-- Relative drop weight before luck is applied.
+	weight: number,
+	sellPrice: number,
+}
+
+-- What you pet the cat with. One is equipped at a time.
+export type ToolDef = {
+	id: string,
+	displayName: string,
+	price: number,
+	-- Seconds between pats before upgrades.
+	patCooldown: number,
+	dropsPerPat: number,
+	luck: number,
+}
+
+export type UpgradeDef = {
+	id: string,
+	displayName: string,
+	description: string,
+	baseCost: number,
+	costGrowth: number,
+	maxLevel: number,
+}
+
+-- A player-sized cat that pats the belly for its owner.
+export type HelperDef = {
+	id: string,
+	displayName: string,
+	price: number,
+	-- Seconds between the helper's pats.
+	patInterval: number,
+	maxOwned: number,
+	color: Color3,
+}
+
+-- Saved per player, and sent as-is to the owning client: nothing secret.
+export type Profile = {
+	version: number,
+	coins: number,
+	-- itemId -> count currently carried
+	pouch: { [string]: number },
+	equippedTool: string,
+	ownedTools: { [string]: boolean },
+	-- upgradeId -> level
+	upgrades: { [string]: number },
+	-- helperId -> count hired
+	helpers: { [string]: number },
+	stats: {
+		totalPats: number,
+		totalEarned: number,
+	},
+}
+
+-- One lobby party as shown to every player in the lobby.
+export type PartyInfo = {
+	hostUserId: number,
+	hostName: string,
+	memberUserIds: { number },
+	memberNames: { string },
+	maxSize: number,
+	starting: boolean,
+}
+
+return nil

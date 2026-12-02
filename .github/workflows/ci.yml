@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        uses: CompeyDev/setup-rokit@v0.1.2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check formatting
+        run: stylua --check src
+
+      - name: Lint
+        run: selene src
+
+      - name: Type check (game place)
+        run: |
+          curl -fsSL -o globalTypes.d.luau https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/1.32.1/scripts/globalTypes.d.luau
+          rojo sourcemap default.project.json -o sourcemap.json
+          luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=sourcemap.json src/shared src/server src/client
+
+      - name: Type check (lobby place)
+        run: |
+          rojo sourcemap lobby.project.json -o lobby-sourcemap.json
+          luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=lobby-sourcemap.json src/lobby
+
+      - name: Build places
+        run: |
+          rojo build default.project.json -o game.rbxl
+          rojo build lobby.project.json -o lobby.rbxl
