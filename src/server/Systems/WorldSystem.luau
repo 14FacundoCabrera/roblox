@@ -1,136 +1,130 @@
 --!strict
--- Builds a placeholder cat if the place has none. To use a real model, put a
--- Model named "Cat" in Workspace with a BasePart named "Belly" inside it;
--- this system then leaves the world alone.
+-- Builds the world when the place doesn't have one yet: the cat and its
+-- steps, the Fluff Market, the farm and the landscape. A piece already in
+-- Workspace under the same name (Cat, Market, Farm, Scenery) is left
+-- alone, so each one can be replaced with a hand-made model in Studio.
 
 local Workspace = game:GetService("Workspace")
 
-local BELLY_DIAMETER = 140
--- Studs of the belly ball hidden under the ground, so only a dome shows.
-local BELLY_SINK = 45
-local HEAD_DIAMETER = 50
+local World = script.Parent.Parent:WaitForChild("World")
+local Build = require(World:WaitForChild("Build"))
+local Cat = require(World:WaitForChild("Cat"))
+local Farm = require(World:WaitForChild("Farm"))
+local Market = require(World:WaitForChild("Market"))
+local Nature = require(World:WaitForChild("Nature"))
 
-local FUR = Color3.fromRGB(235, 160, 90)
-local BELLY_FUR = Color3.fromRGB(250, 228, 205)
-local DARK = Color3.fromRGB(30, 25, 30)
+-- Layout (x, z). The cat sits at the origin; see World/Cat for its shape.
+local MARKET_POSITION = Vector3.new(95, 0, 185)
+local FARM_ORIGIN = Vector3.new(-70, 0, -210)
+local POND_CENTER = Vector3.new(-190, 0, 60)
+local POND_RADIUS = 22
+local STEPS_TO_MARKET = { Vector2.new(0, 158), Vector2.new(50, 186), Vector2.new(82, 180) }
+local STEPS_TO_FARM = {
+	Vector2.new(0, 158),
+	Vector2.new(-110, 150),
+	Vector2.new(-150, 40),
+	Vector2.new(-120, -100),
+	Vector2.new(-70, -180),
+}
 
 local WorldSystem = {}
 
+local cat: Model? = nil
 local belly: BasePart? = nil
+local sellPrompt: ProximityPrompt? = nil
 
-local function anchored(part: BasePart, color: Color3, parent: Instance)
-	part.Anchored = true
-	part.Color = color
-	part.Material = Enum.Material.Fabric
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
-	part.Parent = parent
-end
-
-local function ball(
-	name: string,
-	diameter: number,
-	position: Vector3,
-	color: Color3,
-	parent: Instance
-): Part
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Shape = Enum.PartType.Ball
-	part.Size = Vector3.one * diameter
-	part.Position = position
-	anchored(part, color, parent)
-	return part
-end
-
-local function buildCat(): BasePart
-	local cat = Instance.new("Model")
-	cat.Name = "Cat"
-
-	local radius = BELLY_DIAMETER / 2
-	local center = Vector3.new(0, radius - BELLY_SINK, 0)
-	local bellyPart = ball("Belly", BELLY_DIAMETER, center, BELLY_FUR, cat)
-
-	-- Head resting on the ground beside the belly, face up.
-	local headRadius = HEAD_DIAMETER / 2
-	local headCenter = Vector3.new(radius + headRadius - 10, headRadius, 0)
-	ball("Head", HEAD_DIAMETER, headCenter, FUR, cat)
-
-	for _, side in { -1, 1 } do
-		local ear = Instance.new("WedgePart")
-		ear.Name = "Ear"
-		ear.Size = Vector3.new(4, 16, 14)
-		ear.CFrame = CFrame.new(headCenter + Vector3.new(4, headRadius - 2, side * 12))
-			* CFrame.Angles(0, if side > 0 then math.pi else 0, 0)
-		anchored(ear, FUR, cat)
-
-		local eyeDirection = Vector3.new(0.45, 0.85, side * 0.3).Unit
-		ball("Eye", 7, headCenter + eyeDirection * (headRadius - 2), DARK, cat)
-	end
-
-	-- Paws up in the air, as cats sleeping belly-up do.
-	for i, offset in
-		{
-			Vector3.new(30, 0, -40),
-			Vector3.new(30, 0, 40),
-			Vector3.new(-45, 0, -30),
-			Vector3.new(-45, 0, 30),
-		}
-	do
-		local paw = ball("Paw", 22, center + offset + Vector3.new(0, radius * 0.55, 0), FUR, cat)
-		paw.Name = `Paw{i}`
-	end
-
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "BellySpawn"
-	spawn.Size = Vector3.new(10, 1, 10)
-	spawn.Position = center + Vector3.new(0, radius + 1, 0)
-	spawn.Transparency = 1
-	spawn.CanCollide = false
-	spawn.CanQuery = false
-	spawn.Neutral = true
-	spawn.Anchored = true
-	spawn.Duration = 0
-	spawn.Parent = cat
-
-	cat.Parent = Workspace
-	return bellyPart
-end
-
--- The part players stand on. Nil only before init().
-function WorldSystem.getBelly(): BasePart?
-	return belly
-end
-
-function WorldSystem.init()
-	local existing = Workspace:FindFirstChild("Cat")
-	if existing then
-		local found = existing:FindFirstChild("Belly", true)
-		if found and found:IsA("BasePart") then
-			belly = found
-			return
+local function pathZones(points: { Vector2 }, zones: { Nature.Zone })
+	for i = 1, #points - 1 do
+		local a, b = points[i], points[i + 1]
+		local steps = math.ceil((b - a).Magnitude / 15)
+		for s = 0, steps do
+			table.insert(zones, { center = a:Lerp(b, s / steps), radius = 12 })
 		end
-		warn("[WorldSystem] Workspace.Cat has no Belly part; building the placeholder cat")
+	end
+end
+
+local function buildScenery()
+	-- The terrain replaces the template baseplate.
+	local baseplate = Workspace:FindFirstChild("Baseplate")
+	if baseplate then
+		baseplate:Destroy()
+	end
+
+	local scenery = Build.model("Scenery", Workspace)
+	local rng = Random.new(3) -- fixed seed: same world on every server
+	Nature.lighting()
+	Nature.terrain(rng)
+	Nature.path(STEPS_TO_MARKET, 10)
+	Nature.path(STEPS_TO_FARM, 8)
+	Nature.pond(scenery, POND_CENTER, POND_RADIUS, rng)
+	if not Workspace:FindFirstChild("Farm") then
+		Farm.build(Workspace, FARM_ORIGIN)
+	end
+
+	local zones: { Nature.Zone } = {
+		{ center = Vector2.zero, radius = 140 }, -- cat, head and tail
+		{ center = Vector2.new(0, 155), radius = 25 }, -- bottom of the steps
+		{ center = Vector2.new(MARKET_POSITION.X, MARKET_POSITION.Z), radius = 35 },
+		{ center = Vector2.new(FARM_ORIGIN.X + 40, FARM_ORIGIN.Z + 10), radius = 120 },
+		{ center = Vector2.new(POND_CENTER.X, POND_CENTER.Z), radius = POND_RADIUS + 18 },
+	}
+	pathZones(STEPS_TO_MARKET, zones)
+	pathZones(STEPS_TO_FARM, zones)
+	Nature.scatter(scenery, zones, rng)
+end
+
+local function setupCat()
+	local existing = Workspace:FindFirstChild("Cat")
+	local found = existing and existing:FindFirstChild("Belly", true)
+	if existing and existing:IsA("Model") and found and found:IsA("BasePart") then
+		cat, belly = existing, found
+		return
+	end
+	if existing then
+		warn("[WorldSystem] Workspace.Cat has no Belly part; building the default cat")
 		existing.Name = "CatWithoutBelly"
 	end
-
-	if not Workspace:FindFirstChild("Baseplate") then
-		local ground = Instance.new("Part")
-		ground.Name = "Ground"
-		ground.Size = Vector3.new(512, 2, 512)
-		ground.Position = Vector3.new(0, -1, 0)
-		anchored(ground, Color3.fromRGB(120, 180, 110), Workspace)
-		ground.Material = Enum.Material.Grass
-	end
-
-	-- Other spawns would drop players inside the belly ball.
+	-- Other spawns would drop players far from the cat.
 	for _, descendant in Workspace:GetDescendants() do
 		if descendant:IsA("SpawnLocation") then
 			descendant.Enabled = false
 		end
 	end
+	cat, belly = Cat.build(Workspace)
+end
 
-	belly = buildCat()
+local function setupMarket()
+	local existing = Workspace:FindFirstChild("Market")
+	local prompt = existing and existing:FindFirstChildWhichIsA("ProximityPrompt", true)
+	if prompt then
+		sellPrompt = prompt
+		return
+	end
+	local _, built = Market.build(Workspace, MARKET_POSITION, Cat.STEPS_BOTTOM)
+	sellPrompt = built
+end
+
+-- The cat model; standing on any part of it counts as being on the cat.
+function WorldSystem.getCat(): Model?
+	return cat
+end
+
+-- The belly part, where helper cats sit. Nil only before init().
+function WorldSystem.getBelly(): BasePart?
+	return belly
+end
+
+-- The prompt at the Fluff Market counter that sells the pouch.
+function WorldSystem.getSellPrompt(): ProximityPrompt?
+	return sellPrompt
+end
+
+function WorldSystem.init()
+	if not Workspace:FindFirstChild("Scenery") then
+		buildScenery()
+	end
+	setupCat()
+	setupMarket()
 end
 
 return WorldSystem

@@ -24,31 +24,36 @@ type Helper = {
 
 local TICK = 0.25
 local HOP_TWEEN = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
--- Helpers stay within this angle of the top of the belly.
-local MAX_ANGLE = math.rad(50)
+-- Helpers roam within this fraction of the belly's width around its centre.
+local SPREAD = 0.25
 
 local HelperSystem = {}
 
 local rng = Random.new()
 local helpers: { [Player]: { Helper } } = {}
 local folder: Folder
+local spotParams = RaycastParams.new()
+spotParams.FilterType = Enum.RaycastFilterType.Include
 
+-- A random spot on top of the cat near the belly, standing on its surface.
 local function randomSpot(): CFrame
 	local belly = WorldSystem.getBelly()
-	if belly then
-		local angle = rng:NextNumber(0, MAX_ANGLE)
-		local heading = rng:NextNumber(0, 2 * math.pi)
-		local up = Vector3.new(
-			math.sin(angle) * math.cos(heading),
-			math.cos(angle),
-			math.sin(angle) * math.sin(heading)
-		)
-		local right = up:Cross(Vector3.zAxis)
-		right = if right.Magnitude < 1e-3 then Vector3.xAxis else right.Unit
-		local surface = belly.Position + up * (belly.Size.Y / 2 + 1.3)
-		return CFrame.fromMatrix(surface, right, up)
+	local cat = WorldSystem.getCat()
+	if belly and cat then
+		spotParams.FilterDescendantsInstances = { cat }
+		local spread = belly.Size.X * SPREAD
+		local offset =
+			Vector3.new(rng:NextNumber(-spread, spread), 0, rng:NextNumber(-spread, spread))
+		local origin = belly.Position + offset + Vector3.new(0, belly.Size.Y, 0)
+		local hit = Workspace:Raycast(origin, Vector3.new(0, -belly.Size.Y * 2, 0), spotParams)
+		if hit then
+			local up = hit.Normal
+			local right = up:Cross(Vector3.zAxis)
+			right = if right.Magnitude < 1e-3 then Vector3.xAxis else right.Unit
+			return CFrame.fromMatrix(hit.Position + up * 1.3, right, up)
+		end
 	end
-	return CFrame.new(0, 10, 0)
+	return CFrame.new(0, 60, 0)
 end
 
 -- Placeholder look: body + head in the helper's colour, about player size.

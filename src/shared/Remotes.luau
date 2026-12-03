@@ -14,8 +14,6 @@ export type RemoteName =
 	| "Pet"
 	-- server -> client: (itemIds: { string }, pouchFull: boolean)
 	| "Dropped"
-	-- client -> server: sell the whole pouch (no args)
-	| "Sell"
 	-- client -> server: (upgradeId: string)
 	| "BuyUpgrade"
 	-- client -> server: (toolId: string)

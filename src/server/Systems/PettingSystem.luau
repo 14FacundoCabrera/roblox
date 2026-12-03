@@ -1,13 +1,13 @@
 --!strict
 -- Handles pats. The client only says "I patted"; the server decides whether
--- it counts (cooldown, standing on the belly) and what drops.
+-- it counts (cooldown, standing on the cat) and what drops.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Util = Shared:WaitForChild("Util")
-local Config = require(Shared:WaitForChild("Config"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Types = require(Shared:WaitForChild("Types"))
 local Economy = require(Util:WaitForChild("Economy"))
@@ -19,21 +19,26 @@ local WorldSystem = require(script.Parent.WorldSystem)
 -- Network jitter can bunch pats together; accept one this many seconds early.
 -- The long-run rate stays capped at one pat per cooldown.
 local JITTER = 0.1
+-- How far below the character to look for the cat. Covers a jump.
+local FLOOR_RAY = 14
 
 local PettingSystem = {}
 
 local rng = Random.new()
 local nextAllowed: { [Player]: number } = {}
 local dropped: RemoteEvent
+local floorParams = RaycastParams.new()
+floorParams.FilterType = Enum.RaycastFilterType.Include
 
-local function isOnBelly(player: Player): boolean
-	local belly = WorldSystem.getBelly()
+-- True when the cat is right under the player's feet (not the steps, not
+-- the ground next to it).
+local function isOnCat(player: Player): boolean
+	local cat = WorldSystem.getCat()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if belly and root and root:IsA("BasePart") then
-		local size = belly.Size
-		local reach = math.max(size.X, size.Y, size.Z) / 2 + Config.PAT_REACH
-		return (root.Position - belly.Position).Magnitude <= reach
+	if cat and root and root:IsA("BasePart") then
+		floorParams.FilterDescendantsInstances = { cat }
+		return Workspace:Raycast(root.Position, Vector3.new(0, -FLOOR_RAY, 0), floorParams) ~= nil
 	end
 	return false
 end
@@ -59,7 +64,7 @@ local function onPet(player: Player)
 	local profile = DataService.get(player)
 	local now = os.clock()
 	local allowedAt = nextAllowed[player] or 0
-	if profile and now >= allowedAt - JITTER and isOnBelly(player) then
+	if profile and now >= allowedAt - JITTER and isOnCat(player) then
 		nextAllowed[player] = math.max(now, allowedAt) + Economy.patCooldown(profile)
 		profile.stats.totalPats += 1
 		local wanted = Economy.equippedTool(profile).dropsPerPat

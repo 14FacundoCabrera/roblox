@@ -3,7 +3,8 @@
 An incremental Roblox game. You stand on a giant cat sleeping belly-up and pet it
 to groom it. Every pat can drop something: hair (common), dust bunnies (uncommon),
 dandruff (rare), burdock (epic) or, very rarely, a golden whisker (legendary).
-Sell what you collect for coins, then spend them on:
+Carry it down the pet steps to the Fluff Market, sell it for coins, then
+spend them on:
 
 - **Upgrades**: faster pats, a bigger pouch, better luck
 - **Tools**: bare hand → rubber glove → fine comb → slicker brush → vacuum
@@ -31,8 +32,9 @@ Built with [Rojo](https://rojo.space), strict Luau, Selene, StyLua and Wally.
    rojo serve
    ```
 
-4. Press Play. With no `Cat` model in Workspace, the server builds a placeholder
-   cat. Hold click (or touch) on it to pet.
+4. Press Play. The server builds the world when the place doesn't have one:
+   the cat, its pet steps, the Fluff Market, a farm, grass hills, trees and a
+   pond.
 
 To work on the lobby place, open a second Studio window and serve it on
 another port:
@@ -43,6 +45,32 @@ rojo serve lobby.project.json --port 34873
 
 Wally has no packages yet. When you add one, run `wally install` and map the
 `Packages/` folder into `ReplicatedStorage` in both project files.
+
+## How to play
+
+- You spawn on the cat's belly. Hold click (or touch) on the cat to pet it.
+  Pets only count while you stand on the cat.
+- When your pouch is full, a golden line points to the Fluff Market. The
+  **Sell 🧭** button shows the line any time.
+- Walk down the pet steps (the dome is too steep to climb anywhere else),
+  follow the dirt path to the market, and press **E** at the counter.
+- Spend coins in the **Shop**, then climb back up the steps.
+
+## World
+
+`src/server/World` builds everything from plain parts and terrain, so the
+project needs no uploaded assets. `WorldSystem` builds each piece only when
+Workspace has nothing with that name, so you can replace any of them with a
+hand-made model in Studio:
+
+| Name      | What                                   | Must contain                   |
+| --------- | -------------------------------------- | ------------------------------ |
+| `Cat`     | the cat (and its `PetSteps`)           | a `BasePart` named `Belly`     |
+| `Market`  | the Fluff Market stall                 | a `ProximityPrompt` to sell    |
+| `Farm`    | barn, silo, field, hay, chickens       | nothing                        |
+| `Scenery` | terrain, lighting, trees, pond, paths  | nothing                        |
+
+The market also needs an `Attachment` named `GuideTarget` for the guide line.
 
 ## Places
 
@@ -78,13 +106,14 @@ src/
 ├── server/                    game place, ServerScriptService.Server
 │   ├── Systems/
 │   │   ├── DataService        load/save with session lock, autosave
-│   │   ├── WorldSystem        placeholder cat, belly part
+│   │   ├── WorldSystem        builds or finds the cat, market and scenery
 │   │   ├── PettingSystem      validates pats, rolls drops
-│   │   ├── ShopSystem         sell, upgrades, tools, helpers
+│   │   ├── ShopSystem         sell at the market, upgrades, tools, helpers
 │   │   └── HelperSystem       helper cats that pat on a timer
+│   ├── World/                 Cat, Market, Farm, Nature, Build (part helpers)
 │   └── Util/RateLimiter
 ├── client/                    game place, StarterPlayerScripts.Client
-│   └── Controllers/           StateController, PetController, HudController
+│   └── Controllers/           State, Pet, Hud, Guide (line to the market)
 └── lobby/
     ├── server/Systems/PartySystem   parties, friends-only join, teleport
     └── client/Controllers/PartyController
@@ -130,8 +159,7 @@ release that matches the pinned version (see the CI file).
 
 ## Next steps
 
-- Replace the placeholder cat and helper models with real models (keep a part
-  named `Belly` inside `Workspace.Cat`).
+- Replace the primitive models with meshes (see **World** for the names to keep).
 - Add sounds and particles for drops, rare-drop announcements, and a rebirth
   loop.
 - Add Game Passes and Developer Products (handle `ProcessReceipt` idempotently).

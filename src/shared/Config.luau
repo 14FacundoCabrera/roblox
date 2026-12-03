@@ -164,8 +164,6 @@ return table.freeze({
 	PAT_SPEED_PER_LEVEL = 0.05,
 	LUCK_PER_LEVEL = 0.05,
 	MIN_PAT_COOLDOWN = 0.05,
-	-- Studs beyond the belly's surface where a pat still counts.
-	PAT_REACH = 12,
 
 	ITEMS = freezeAll(ITEMS),
 	ITEMS_BY_ID = index(ITEMS, function(item: Types.ItemDef)

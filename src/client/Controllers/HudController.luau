@@ -1,6 +1,7 @@
 --!strict
--- HUD: coins, pouch, sell button, shop panel, and toasts for drops and
--- server messages. Buttons only send requests; the server validates them.
+-- HUD: coins, pouch, a button that points the way to the Fluff Market,
+-- the shop panel, and toasts for drops and server messages. Buttons only
+-- send requests; the server validates them.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -16,6 +17,7 @@ local Economy = require(Util:WaitForChild("Economy"))
 local Format = require(Util:WaitForChild("Format"))
 local Ui = require(Util:WaitForChild("Ui"))
 
+local GuideController = require(script.Parent.GuideController)
 local StateController = require(script.Parent.StateController)
 
 type Row = {
@@ -162,7 +164,7 @@ local function onDropped(itemIds: { string }, pouchFull: boolean)
 	end
 	if pouchFull and os.clock() - lastFullWarning > FULL_WARNING_GAP then
 		lastFullWarning = os.clock()
-		toast("Pouch full! Sell to keep collecting", Color3.fromRGB(255, 120, 120))
+		toast("Pouch full! Follow the line to the Fluff Market", Color3.fromRGB(255, 120, 120))
 	end
 end
 
@@ -177,12 +179,15 @@ function HudController.init()
 
 	coinsLabel = Ui.label(bar, "🪙 0", UDim2.new(0, 150, 1, 0))
 	pouchLabel = Ui.label(bar, "👜 0/0", UDim2.new(0, 130, 1, 0))
-	local sellButton = Ui.button(bar, "Sell", UDim2.new(0, 100, 1, 0), Color3.fromRGB(90, 200, 120))
+	local sellButton =
+		Ui.button(bar, "Sell 🧭", UDim2.new(0, 100, 1, 0), Color3.fromRGB(90, 200, 120))
 	local shopButton = Ui.button(bar, "Shop", UDim2.new(0, 100, 1, 0))
 
 	local shop = buildShop(screen)
 	sellButton.Activated:Connect(function()
-		Remotes.event("Sell"):FireServer()
+		-- Selling happens at the market counter; this only shows the way.
+		GuideController.show()
+		toast("Follow the line to the Fluff Market")
 	end)
 	shopButton.Activated:Connect(function()
 		shop.Visible = not shop.Visible

@@ -1,7 +1,7 @@
 --!strict
--- Selling the pouch and spending coins: upgrades, tools, helper cats.
--- Every argument from the client is checked against Config; prices always
--- come from the server's Config, never from the client.
+-- Selling the pouch (only at the Fluff Market counter) and spending coins:
+-- upgrades, tools, helper cats. Every argument from the client is checked
+-- against Config; prices always come from the server, never the client.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -15,6 +15,10 @@ local Format = require(Shared:WaitForChild("Util"):WaitForChild("Format"))
 local RateLimiter = require(script.Parent.Parent:WaitForChild("Util"):WaitForChild("RateLimiter"))
 local DataService = require(script.Parent.DataService)
 local HelperSystem = require(script.Parent.HelperSystem)
+local WorldSystem = require(script.Parent.WorldSystem)
+
+-- Extra studs allowed past the prompt's range (lag, character size).
+local SELL_SLACK = 6
 
 type Handler = (player: Player, profile: Types.Profile, arg: unknown) -> ()
 
@@ -38,7 +42,7 @@ end
 local function sell(player: Player, profile: Types.Profile)
 	local value = Economy.pouchValue(profile)
 	if value <= 0 then
-		tell(player, "Your pouch is empty — pet the cat!")
+		tell(player, "Your pouch is empty — go pet the cat!")
 		return
 	end
 	profile.coins += value
@@ -109,11 +113,44 @@ function ShopSystem.init()
 		end)
 	end
 
-	connect("Sell", sell)
 	connect("BuyUpgrade", buyUpgrade)
 	connect("BuyTool", buyTool)
 	connect("EquipTool", equipTool)
 	connect("HireHelper", hireHelper)
+end
+
+local function sellAt(prompt: ProximityPrompt)
+	local limiter = RateLimiter.new(1, 2)
+	prompt.Triggered:Connect(function(player: Player)
+		-- Roblox already checks the prompt's range; check again ourselves.
+		local point = prompt.Parent
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local profile = DataService.get(player)
+		if
+			profile
+			and limiter.allow(player)
+			and point
+			and point:IsA("Attachment")
+			and root
+			and root:IsA("BasePart")
+			and (root.Position - point.WorldPosition).Magnitude
+				<= prompt.MaxActivationDistance + SELL_SLACK
+		then
+			sell(player, profile)
+			DataService.changed(player)
+		end
+	end)
+end
+
+-- Runs after every system's init(), so the market exists by now.
+function ShopSystem.start()
+	local prompt = WorldSystem.getSellPrompt()
+	if prompt then
+		sellAt(prompt)
+	else
+		warn("[ShopSystem] no sell prompt; selling is disabled")
+	end
 end
 
 return ShopSystem
