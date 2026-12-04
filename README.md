@@ -43,6 +43,13 @@ another port:
 rojo serve lobby.project.json --port 34873
 ```
 
+To look at only the cat model (no game, no world), serve the preview place
+and press **Run** (F8) in Studio:
+
+```bash
+rojo serve cat-preview.project.json --port 34874
+```
+
 Wally has no packages yet. When you add one, run `wally install` and map the
 `Packages/` folder into `ReplicatedStorage` in both project files.
 

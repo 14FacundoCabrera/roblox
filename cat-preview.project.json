@@ -1,0 +1,14 @@
+{
+  "name": "cat-belly-groomer-cat-preview",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "World": {
+        "$path": "src/server/World"
+      },
+      "CatPreview": {
+        "$path": "src/preview/CatPreview.server.luau"
+      }
+    }
+  }
+}

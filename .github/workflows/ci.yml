@@ -33,6 +33,11 @@ jobs:
           rojo sourcemap lobby.project.json -o lobby-sourcemap.json
           luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=lobby-sourcemap.json src/lobby
 
+      - name: Type check (cat preview)
+        run: |
+          rojo sourcemap cat-preview.project.json -o preview-sourcemap.json
+          luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=preview-sourcemap.json src/preview src/server/World
+
       - name: Build places
         run: |
           rojo build default.project.json -o game.rbxl

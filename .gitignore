@@ -13,6 +13,7 @@ wally.lock
 # Toolchain
 sourcemap.json
 lobby-sourcemap.json
+preview-sourcemap.json
 globalTypes.d.luau
 roblox.yml
 

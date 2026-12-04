@@ -1,37 +1,116 @@
 --!strict
--- The giant orange tabby, asleep on its back. Built from primitives; to use
--- a real model instead, put a Model named "Cat" in Workspace with a part
--- named "Belly" in it, and WorldSystem skips this.
+-- The giant calico (orange, black and a little white), asleep on its back.
+-- Built from primitives; to use a real model instead, put a Model named
+-- "Cat" in Workspace with a part named "Belly" in it, and WorldSystem skips
+-- this.
 --
 -- Layout: body centred on the origin, head towards +X, tail curling
 -- towards -Z, the pet steps climbing up from +Z.
+--
+-- Fur patches are balls that poke a little out of the body (or head), so
+-- each one shows as a round spot of colour. See `spot` below.
 
 local Build = require(script.Parent.Build)
 
-local ORANGE = Color3.fromRGB(240, 160, 80)
-local STRIPE = Color3.fromRGB(196, 108, 48)
-local CREAM = Color3.fromRGB(255, 238, 218)
-local TUFT = Color3.fromRGB(244, 222, 196)
+local ORANGE = Color3.fromRGB(230, 135, 50)
+local BLACK = Color3.fromRGB(38, 33, 36)
+local WHITE = Color3.fromRGB(250, 247, 242)
 local PINK = Color3.fromRGB(255, 150, 168)
-local DARK = Color3.fromRGB(50, 38, 42)
-local WHITE = Color3.fromRGB(255, 255, 255)
+local AMBER = Color3.fromRGB(255, 196, 120)
+local DARK = Color3.fromRGB(40, 30, 30)
 local WOOD = Color3.fromRGB(176, 124, 78)
 local WOOD_DARK = Color3.fromRGB(140, 94, 58)
 
+type Patch = {
+	direction: Vector3,
+	-- half-width of the spot, in degrees as seen from the body's centre
+	angle: number,
+	-- studs it pokes out; the highest patch wins where two overlap
+	lift: number,
+	color: Color3,
+	name: string,
+}
+
+-- Body patches. The white one is the "Belly" part helpers sit around.
+-- Tuned to show about half orange, half black and ~6% white.
+local BODY_PATCHES: { Patch } = {
+	{
+		direction = Vector3.new(-0.55, 0.75, 0.35),
+		angle = 26,
+		lift = 0.6,
+		color = BLACK,
+		name = "Patch",
+	},
+	{
+		direction = Vector3.new(0.35, 0.7, -0.6),
+		angle = 27,
+		lift = 0.6,
+		color = BLACK,
+		name = "Patch",
+	},
+	{
+		direction = Vector3.new(-0.3, 0.45, -0.85),
+		angle = 24,
+		lift = 0.6,
+		color = BLACK,
+		name = "Patch",
+	},
+	{
+		direction = Vector3.new(0.7, 0.5, 0.5),
+		angle = 22,
+		lift = 0.6,
+		color = BLACK,
+		name = "Patch",
+	},
+	{
+		direction = Vector3.new(-0.9, 0.4, -0.15),
+		angle = 20,
+		lift = 0.6,
+		color = BLACK,
+		name = "Patch",
+	},
+	{
+		direction = Vector3.new(0.05, 0.9, -0.4),
+		angle = 12,
+		lift = 0.8,
+		color = BLACK,
+		name = "Patch",
+	},
+	{
+		direction = Vector3.new(-0.45, 0.85, 0.25),
+		angle = 9,
+		lift = 1,
+		color = ORANGE,
+		name = "Patch",
+	},
+	{
+		direction = Vector3.new(0.4, 0.75, -0.5),
+		angle = 8,
+		lift = 1,
+		color = ORANGE,
+		name = "Patch",
+	},
+	{
+		direction = Vector3.new(-0.35, 0.55, -0.75),
+		angle = 10,
+		lift = 1,
+		color = ORANGE,
+		name = "Patch",
+	},
+	{ direction = Vector3.new(0.2, 1, 0.1), angle = 15, lift = 1.3, color = WHITE, name = "Belly" },
+}
+
 local Cat = {}
 
--- Body: a big ball, mostly buried, so a low dome shows.
+-- Body: a big orange ball, mostly buried, so a low dome shows.
 Cat.BODY_RADIUS = 80
 Cat.BODY_CENTER = Vector3.new(0, -32, 0)
--- Cream belly patch: a smaller ball raised just enough that a cap pokes out.
-local BELLY_RADIUS = 75
-local BELLY_RAISE = 6
 -- Where the body meets the ground.
 local GROUND_RADIUS = math.sqrt(Cat.BODY_RADIUS ^ 2 - Cat.BODY_CENTER.Y ^ 2)
 local HEAD_RADIUS = 28
 
--- Top of the belly; players spawn here.
-Cat.TOP = Cat.BODY_CENTER + Vector3.new(0, BELLY_RAISE + BELLY_RADIUS, 0)
+-- Top of the dome; players spawn here.
+Cat.TOP = Cat.BODY_CENTER + Vector3.new(0, Cat.BODY_RADIUS + 1.3, 0)
 
 -- The pet steps run along +Z from the ground up to the body.
 local STEP_COUNT = 22
@@ -41,17 +120,75 @@ local STEP_WIDTH = 16
 local STEPS_TOP_Z = 50
 Cat.STEPS_BOTTOM = Vector3.new(0, 0, STEPS_TOP_Z + STEP_COUNT * STEP_RUN)
 
+-- Radius of a ball that, centred along `direction` and poking `lift` studs
+-- out of a sphere of `radius`, shows a spot `angle` radians wide.
+local function spotRadius(radius: number, angle: number, lift: number): number
+	local reach = radius + lift
+	local c = math.cos(angle)
+	return (radius ^ 2 + reach ^ 2 - 2 * radius * reach * c) / (2 * (reach - radius * c))
+end
+
+-- A round patch of fur on the sphere at `center` with `radius`.
+local function spot(
+	style: Build.Style,
+	center: Vector3,
+	radius: number,
+	direction: Vector3,
+	angle: number,
+	lift: number,
+	name: string
+): Part
+	local r = spotRadius(radius, angle, lift)
+	return Build.ball(style, r * 2, center + direction.Unit * (radius + lift - r), name)
+end
+
+-- Distance from the body's centre to its outer surface along `direction`,
+-- and the fur colour there.
+local function bodySurface(direction: Vector3): (number, Color3)
+	local distance, color, best = Cat.BODY_RADIUS, ORANGE, -1
+	for _, patch in BODY_PATCHES do
+		local axis = patch.direction.Unit
+		local angle = math.rad(patch.angle)
+		if direction:Dot(axis) >= math.cos(angle) and patch.lift > best then
+			local r = spotRadius(Cat.BODY_RADIUS, angle, patch.lift)
+			local offset = Cat.BODY_RADIUS + patch.lift - r
+			-- Where the ray from the body's centre leaves the patch ball.
+			local b = direction:Dot(axis) * offset
+			distance = b + math.sqrt(math.max(0, b * b - offset * offset + r * r))
+			color, best = patch.color, patch.lift
+		end
+	end
+	return distance, color
+end
+
 local function buildBody(cat: Model, rng: Random): BasePart
-	local fur = Build.style(cat, ORANGE, Enum.Material.Fabric)
-	Build.ball(fur, Cat.BODY_RADIUS * 2, Cat.BODY_CENTER, "Body")
+	Build.ball(
+		Build.style(cat, ORANGE, Enum.Material.Fabric),
+		Cat.BODY_RADIUS * 2,
+		Cat.BODY_CENTER,
+		"Body"
+	)
 
-	local cream = Build.style(cat, CREAM, Enum.Material.Fabric)
-	local bellyCenter = Cat.BODY_CENTER + Vector3.new(0, BELLY_RAISE, 0)
-	local belly = Build.ball(cream, BELLY_RADIUS * 2, bellyCenter, "Belly")
+	local belly: BasePart? = nil
+	for _, patch in BODY_PATCHES do
+		local style = Build.style(cat, patch.color, Enum.Material.Fabric)
+		local part = spot(
+			style,
+			Cat.BODY_CENTER,
+			Cat.BODY_RADIUS,
+			patch.direction,
+			math.rad(patch.angle),
+			patch.lift,
+			patch.name
+		)
+		if patch.name == "Belly" then
+			belly = part
+		end
+	end
+	assert(belly, "BODY_PATCHES needs a patch named Belly")
 
-	-- Fluffy tufts on the belly: the fur you are grooming. Not collidable,
-	-- so they don't trip anyone, but clickable for petting.
-	local tufts = Build.style(cat, TUFT, Enum.Material.Fabric, false)
+	-- Fluffy tufts, coloured like the fur under them: the fur you groom.
+	-- Not collidable, so they don't trip anyone, but clickable for petting.
 	for _ = 1, 45 do
 		local angle = math.rad(rng:NextNumber(0, 30))
 		local heading = rng:NextNumber(0, 2 * math.pi)
@@ -60,11 +197,13 @@ local function buildBody(cat: Model, rng: Random): BasePart
 			math.cos(angle),
 			math.sin(angle) * math.sin(heading)
 		)
-		local position = bellyCenter + up * (BELLY_RADIUS + 0.6)
+		local distance, color = bodySurface(up)
+		local tuft = Build.style(cat, color:Lerp(WHITE, 0.12), Enum.Material.Fabric, false)
+		local position = Cat.BODY_CENTER + up * (distance + 0.6)
 		local look = up:Cross(Vector3.xAxis).Unit
 		local cframe = CFrame.lookAt(position, position + look, up)
 			* CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
-		Build.wedge(tufts, Vector3.new(1.2, rng:NextNumber(1.6, 2.6), 1.6), cframe, "Tuft")
+		Build.wedge(tuft, Vector3.new(1.2, rng:NextNumber(1.6, 2.6), 1.6), cframe, "Tuft")
 	end
 
 	return belly
@@ -77,6 +216,7 @@ local function buildHead(cat: Model)
 	local face = CFrame.lookAt(headCenter, headCenter + forward, Vector3.xAxis)
 
 	-- A point on (or `out` studs off) the face, from face-local x/y.
+	-- Face-local +x is the cat's own right (its orange side).
 	local function facePoint(x: number, y: number, out: number): Vector3
 		local z = math.sqrt(math.max(0, HEAD_RADIUS ^ 2 - x * x - y * y))
 		return face:PointToWorldSpace(Vector3.new(x, y, -z).Unit * (HEAD_RADIUS + out))
@@ -85,84 +225,82 @@ local function buildHead(cat: Model)
 		return CFrame.new(facePoint(x, y, out)) * face.Rotation * CFrame.Angles(0, 0, roll)
 	end
 
-	local fur = Build.style(cat, ORANGE, Enum.Material.Fabric)
-	local cream = Build.style(cat, CREAM, Enum.Material.Fabric)
-	local stripes = Build.style(cat, STRIPE, Enum.Material.Fabric, false)
+	local black = Build.style(cat, BLACK, Enum.Material.Fabric)
+	local orange = Build.style(cat, ORANGE, Enum.Material.Fabric)
+	local white = Build.style(cat, WHITE, Enum.Material.Fabric)
 	local pink = Build.style(cat, PINK, Enum.Material.Fabric, false)
-	local dark = Build.style(cat, DARK, Enum.Material.SmoothPlastic, false)
 	local whisker = Build.style(cat, WHITE, Enum.Material.SmoothPlastic, false)
 
-	Build.ball(fur, HEAD_RADIUS * 2, headCenter, "Head")
+	-- Split face, as tortoiseshells have: black on one side, orange on the other.
+	Build.ball(black, HEAD_RADIUS * 2, headCenter, "Head")
+	local orangeSide = (face.RightVector * 0.75 + face.LookVector * 0.55 + face.UpVector * 0.35).Unit
+	spot(orange, headCenter, HEAD_RADIUS, orangeSide, math.rad(58), 0.4, "HeadPatch")
+	local backPatch = (-face.RightVector * 0.3 - face.LookVector * 0.6 + face.UpVector * 0.7).Unit
+	spot(orange, headCenter, HEAD_RADIUS, backPatch, math.rad(25), 0.4, "HeadPatch")
 
-	-- Muzzle, chin and nose.
-	Build.ball(cream, 13, facePoint(-5.5, -8, -4), "Muzzle")
-	Build.ball(cream, 13, facePoint(5.5, -8, -4), "Muzzle")
-	Build.ball(cream, 12, facePoint(0, -13, -4.5), "Chin")
+	-- White muzzle and chin, pink nose.
+	Build.ball(white, 13, facePoint(-5.5, -8, -4), "Muzzle")
+	Build.ball(white, 13, facePoint(5.5, -8, -4), "Muzzle")
+	Build.ball(white, 12, facePoint(0, -13, -4.5), "Chin")
 	Build.ball(pink, 5.5, facePoint(0, -4, 1.5), "Nose")
 
-	-- Happy closed eyes, drawn as "^ ^".
+	-- Happy closed eyes, drawn as "^ ^": dark on the orange side, light on
+	-- the black side so both show.
 	for _, x in { -10, 10 } do
-		Build.block(dark, Vector3.new(5.5, 1.3, 1.3), faceFrame(x - 2.1, 5, 0.3, 0.5), "Eye")
-		Build.block(dark, Vector3.new(5.5, 1.3, 1.3), faceFrame(x + 2.1, 5, 0.3, -0.5), "Eye")
+		local lines =
+			Build.style(cat, if x > 0 then DARK else AMBER, Enum.Material.SmoothPlastic, false)
+		Build.block(lines, Vector3.new(5.5, 1.3, 1.3), faceFrame(x - 2.1, 5, 0.6, 0.5), "Eye")
+		Build.block(lines, Vector3.new(5.5, 1.3, 1.3), faceFrame(x + 2.1, 5, 0.6, -0.5), "Eye")
 	end
 
 	-- Blush and whiskers.
 	for _, side in { -1, 1 } do
-		Build.ball(pink, 7, facePoint(side * 15, -5, -2.6), "Blush")
+		Build.ball(pink, 7, facePoint(side * 15, -5, -2.4), "Blush")
 		for row = -1, 1 do
 			local cframe = faceFrame(side * 19, -8 + row * 2.2, 1, side * row * 0.18)
 			Build.block(whisker, Vector3.new(18, 0.35, 0.35), cframe, "Whisker")
 		end
 	end
 
-	-- Tabby "M" on the forehead.
-	Build.block(stripes, Vector3.new(2.2, 8, 1.2), faceFrame(-6, 15, 0, 0.25), "Stripe")
-	Build.block(stripes, Vector3.new(2.2, 9, 1.2), faceFrame(0, 16.5, 0, 0), "Stripe")
-	Build.block(stripes, Vector3.new(2.2, 8, 1.2), faceFrame(6, 15, 0, -0.25), "Stripe")
-
 	-- Ears: a wedge seen side-on looks like a triangle. The second ear is
-	-- mirrored by flipping its X axis.
+	-- mirrored by flipping its X axis. Orange ear on the orange side.
 	for _, side in { -1, 1 } do
 		local base = (face.UpVector * math.cos(0.6) + face.RightVector * side * math.sin(0.6)).Unit
 		local earUp = (face.UpVector * math.cos(0.35) + face.RightVector * side * math.sin(0.35)).Unit
 		local facing = if side > 0 then face.LookVector else -face.LookVector
 		local ear = CFrame.fromMatrix(headCenter + base * (HEAD_RADIUS + 2), facing, earUp)
-		Build.wedge(fur, Vector3.new(3, 16, 14), ear, "Ear")
+		Build.wedge(if side > 0 then orange else black, Vector3.new(3, 16, 14), ear, "Ear")
 		Build.wedge(pink, Vector3.new(1.2, 10, 8), ear * CFrame.new(1.2, -2, 1.5), "InnerEar")
 	end
 
 	-- Sleepy "z Z z" over the head.
-	local anchor = Build.ball(
-		Build.style(cat, ORANGE, Enum.Material.Fabric, false),
-		1,
-		headCenter,
-		"ZzzAnchor"
-	)
+	local anchor =
+		Build.ball(Build.style(cat, BLACK, Enum.Material.Fabric, false), 1, headCenter, "ZzzAnchor")
 	anchor.Transparency = 1
 	anchor.CanQuery = false
 	Build.label(anchor, "z Z z", HEAD_RADIUS + 14, 250)
 end
 
 local function buildLegs(cat: Model)
-	local fur = Build.style(cat, ORANGE, Enum.Material.Fabric)
-	local sock = Build.style(cat, CREAM, Enum.Material.Fabric)
+	local socks = Build.style(cat, WHITE, Enum.Material.Fabric)
 	local beans = Build.style(cat, PINK, Enum.Material.Fabric, false)
 
-	-- Paws up in the air, as cats sleeping belly-up do.
-	for _, direction in
+	-- Paws up in the air, as cats sleeping belly-up do. Mixed leg colours,
+	-- white socks.
+	for _, leg in
 		{
-			Vector3.new(0.45, 0.62, 0.64),
-			Vector3.new(0.45, 0.62, -0.64),
-			Vector3.new(-0.5, 0.6, 0.62),
-			Vector3.new(-0.5, 0.6, -0.62),
+			{ direction = Vector3.new(0.45, 0.62, 0.64), color = ORANGE },
+			{ direction = Vector3.new(0.45, 0.62, -0.64), color = BLACK },
+			{ direction = Vector3.new(-0.5, 0.6, 0.62), color = BLACK },
+			{ direction = Vector3.new(-0.5, 0.6, -0.62), color = ORANGE },
 		}
 	do
-		local d = direction.Unit
+		local d = leg.direction.Unit
 		local out = (d + Vector3.yAxis * 0.6).Unit
 		local hip = Cat.BODY_CENTER + d * (Cat.BODY_RADIUS - 4)
 		local paw = hip + out * 18
-		Build.rod(fur, hip, paw, 13)
-		Build.ball(sock, 17, paw, "Paw")
+		Build.rod(Build.style(cat, leg.color, Enum.Material.Fabric), hip, paw, 13)
+		Build.ball(socks, 17, paw, "Paw")
 
 		-- Toe beans on the pad facing the sky.
 		local across = out:Cross(Vector3.xAxis).Unit
@@ -176,9 +314,8 @@ local function buildLegs(cat: Model)
 end
 
 local function buildTail(cat: Model)
-	local fur = Build.style(cat, ORANGE, Enum.Material.Fabric)
-	local stripes = Build.style(cat, STRIPE, Enum.Material.Fabric)
-	local tip = Build.style(cat, CREAM, Enum.Material.Fabric)
+	local black = Build.style(cat, BLACK, Enum.Material.Fabric)
+	local orange = Build.style(cat, ORANGE, Enum.Material.Fabric)
 	local segments = 16
 	for i = 0, segments - 1 do
 		local t = i / (segments - 1)
@@ -189,8 +326,8 @@ local function buildTail(cat: Model)
 			diameter / 2 + 12 * t * t,
 			-42 * (1 - math.cos(angle))
 		)
-		local style = if i >= segments - 2 then tip elseif i % 3 == 2 then stripes else fur
-		Build.ball(style, diameter, position, "Tail")
+		-- Mostly black with orange bands.
+		Build.ball(if i % 3 == 2 then orange else black, diameter, position, "Tail")
 	end
 end
 
