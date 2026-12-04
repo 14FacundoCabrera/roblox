@@ -18,6 +18,8 @@ export type ItemDef = {
 export type ToolDef = {
 	id: string,
 	displayName: string,
+	-- emoji shown on its shop box
+	icon: string,
 	price: number,
 	-- Seconds between pats before upgrades.
 	patCooldown: number,
@@ -28,6 +30,7 @@ export type ToolDef = {
 export type UpgradeDef = {
 	id: string,
 	displayName: string,
+	icon: string,
 	description: string,
 	baseCost: number,
 	costGrowth: number,
@@ -38,6 +41,7 @@ export type UpgradeDef = {
 export type HelperDef = {
 	id: string,
 	displayName: string,
+	icon: string,
 	price: number,
 	-- Seconds between the helper's pats.
 	patInterval: number,

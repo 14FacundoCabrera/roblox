@@ -24,6 +24,8 @@ export type RemoteName =
 	| "HireHelper"
 	-- server -> client: (message: string)
 	| "Notify"
+	-- server -> client: (shopPosition: Vector3) the player opened the Paw Shop
+	| "OpenShop"
 	-- lobby, client -> server: no args
 	| "CreateParty"
 	-- lobby, client -> server: (hostUserId: number)

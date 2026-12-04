@@ -1,8 +1,8 @@
 --!strict
 -- Builds the world when the place doesn't have one yet: the cat and its
--- steps, the Fluff Market, the farm and the landscape. A piece already in
--- Workspace under the same name (Cat, Market, Farm, Scenery) is left
--- alone, so each one can be replaced with a hand-made model in Studio.
+-- steps, the Fluff Market, the Paw Shop, the farm and the landscape. A
+-- piece already in Workspace under the same name (Cat, Market, PawShop,
+-- Farm, Scenery) is left alone, so each one can be replaced with a hand-made model in Studio.
 
 local Workspace = game:GetService("Workspace")
 
@@ -12,13 +12,16 @@ local Cat = require(World:WaitForChild("Cat"))
 local Farm = require(World:WaitForChild("Farm"))
 local Market = require(World:WaitForChild("Market"))
 local Nature = require(World:WaitForChild("Nature"))
+local Shop = require(World:WaitForChild("Shop"))
 
 -- Layout (x, z). The cat sits at the origin; see World/Cat for its shape.
 local MARKET_POSITION = Vector3.new(95, 0, 185)
+local SHOP_POSITION = Vector3.new(-95, 0, 185)
 local FARM_ORIGIN = Vector3.new(-70, 0, -210)
 local POND_CENTER = Vector3.new(-190, 0, 60)
 local POND_RADIUS = 22
 local STEPS_TO_MARKET = { Vector2.new(0, 158), Vector2.new(50, 186), Vector2.new(82, 180) }
+local STEPS_TO_SHOP = { Vector2.new(0, 158), Vector2.new(-50, 186), Vector2.new(-80, 179) }
 local STEPS_TO_FARM = {
 	Vector2.new(0, 158),
 	Vector2.new(-110, 150),
@@ -32,6 +35,7 @@ local WorldSystem = {}
 local cat: Model? = nil
 local belly: BasePart? = nil
 local sellPrompt: ProximityPrompt? = nil
+local shopPrompt: ProximityPrompt? = nil
 
 local function pathZones(points: { Vector2 }, zones: { Nature.Zone })
 	for i = 1, #points - 1 do
@@ -55,6 +59,7 @@ local function buildScenery()
 	Nature.lighting()
 	Nature.terrain(rng)
 	Nature.path(STEPS_TO_MARKET, 10)
+	Nature.path(STEPS_TO_SHOP, 10)
 	Nature.path(STEPS_TO_FARM, 8)
 	Nature.pond(scenery, POND_CENTER, POND_RADIUS, rng)
 	if not Workspace:FindFirstChild("Farm") then
@@ -65,10 +70,12 @@ local function buildScenery()
 		{ center = Vector2.zero, radius = 140 }, -- cat, head and tail
 		{ center = Vector2.new(0, 155), radius = 25 }, -- bottom of the steps
 		{ center = Vector2.new(MARKET_POSITION.X, MARKET_POSITION.Z), radius = 35 },
+		{ center = Vector2.new(SHOP_POSITION.X, SHOP_POSITION.Z), radius = 35 },
 		{ center = Vector2.new(FARM_ORIGIN.X + 40, FARM_ORIGIN.Z + 10), radius = 120 },
 		{ center = Vector2.new(POND_CENTER.X, POND_CENTER.Z), radius = POND_RADIUS + 18 },
 	}
 	pathZones(STEPS_TO_MARKET, zones)
+	pathZones(STEPS_TO_SHOP, zones)
 	pathZones(STEPS_TO_FARM, zones)
 	Nature.scatter(scenery, zones, rng)
 end
@@ -104,6 +111,17 @@ local function setupMarket()
 	sellPrompt = built
 end
 
+local function setupShop()
+	local existing = Workspace:FindFirstChild("PawShop")
+	local prompt = existing and existing:FindFirstChildWhichIsA("ProximityPrompt", true)
+	if prompt then
+		shopPrompt = prompt
+		return
+	end
+	local _, built = Shop.build(Workspace, SHOP_POSITION, Cat.STEPS_BOTTOM)
+	shopPrompt = built
+end
+
 -- The cat model; standing on any part of it counts as being on the cat.
 function WorldSystem.getCat(): Model?
 	return cat
@@ -119,12 +137,18 @@ function WorldSystem.getSellPrompt(): ProximityPrompt?
 	return sellPrompt
 end
 
+-- The prompt at the Paw Shop counter that opens the tool and helper shop.
+function WorldSystem.getShopPrompt(): ProximityPrompt?
+	return shopPrompt
+end
+
 function WorldSystem.init()
 	if not Workspace:FindFirstChild("Scenery") then
 		buildScenery()
 	end
 	setupCat()
 	setupMarket()
+	setupShop()
 end
 
 return WorldSystem

@@ -28,6 +28,7 @@ local TOOLS: { Types.ToolDef } = {
 	{
 		id = "hand",
 		displayName = "Bare Hand",
+		icon = "✋",
 		price = 0,
 		patCooldown = 0.6,
 		dropsPerPat = 1,
@@ -36,6 +37,7 @@ local TOOLS: { Types.ToolDef } = {
 	{
 		id = "rubber_glove",
 		displayName = "Rubber Glove",
+		icon = "🧤",
 		price = 150,
 		patCooldown = 0.45,
 		dropsPerPat = 1,
@@ -44,6 +46,7 @@ local TOOLS: { Types.ToolDef } = {
 	{
 		id = "fine_comb",
 		displayName = "Fine Comb",
+		icon = "🦔",
 		price = 1200,
 		patCooldown = 0.35,
 		dropsPerPat = 2,
@@ -52,6 +55,7 @@ local TOOLS: { Types.ToolDef } = {
 	{
 		id = "slicker_brush",
 		displayName = "Slicker Brush",
+		icon = "🖌️",
 		price = 8000,
 		patCooldown = 0.25,
 		dropsPerPat = 3,
@@ -60,6 +64,7 @@ local TOOLS: { Types.ToolDef } = {
 	{
 		id = "vacuum",
 		displayName = "Vacuum",
+		icon = "🌪️",
 		price = 50000,
 		patCooldown = 0.12,
 		dropsPerPat = 4,
@@ -71,6 +76,7 @@ local UPGRADES: { Types.UpgradeDef } = {
 	{
 		id = "pat_speed",
 		displayName = "Faster Pats",
+		icon = "⚡",
 		description = "5% less time between pats",
 		baseCost = 25,
 		costGrowth = 1.35,
@@ -79,6 +85,7 @@ local UPGRADES: { Types.UpgradeDef } = {
 	{
 		id = "pouch_size",
 		displayName = "Bigger Pouch",
+		icon = "👜",
 		description = "+10 pouch space",
 		baseCost = 40,
 		costGrowth = 1.4,
@@ -87,6 +94,7 @@ local UPGRADES: { Types.UpgradeDef } = {
 	{
 		id = "luck",
 		displayName = "Lucky Paws",
+		icon = "🍀",
 		description = "Rarer finds",
 		baseCost = 100,
 		costGrowth = 1.5,
@@ -98,6 +106,7 @@ local HELPERS: { Types.HelperDef } = {
 	{
 		id = "kitten",
 		displayName = "Kitten",
+		icon = "🐱",
 		price = 500,
 		patInterval = 3,
 		maxOwned = 3,
@@ -106,6 +115,7 @@ local HELPERS: { Types.HelperDef } = {
 	{
 		id = "tabby",
 		displayName = "Tabby",
+		icon = "🐈",
 		price = 5000,
 		patInterval = 1.5,
 		maxOwned = 3,
@@ -114,6 +124,7 @@ local HELPERS: { Types.HelperDef } = {
 	{
 		id = "chonk",
 		displayName = "Chonky Helper",
+		icon = "😼",
 		price = 40000,
 		patInterval = 0.75,
 		maxOwned = 2,

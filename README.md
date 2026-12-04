@@ -6,9 +6,12 @@ dandruff (rare), burdock (epic) or, very rarely, a golden whisker (legendary).
 Carry it down the pet steps to the Fluff Market, sell it for coins, then
 spend them on:
 
-- **Upgrades**: faster pats, a bigger pouch, better luck
-- **Tools**: bare hand → rubber glove → fine comb → slicker brush → vacuum
-- **Helper cats**: player-sized cats that pet the belly for you
+- **Upgrades** (from the **Upgrades ⬆** button, anywhere): faster pats, a
+  bigger pouch, better luck
+- **Tools** (at the Paw Shop): bare hand → rubber glove → fine comb →
+  slicker brush → vacuum
+- **Helper cats** (at the Paw Shop): player-sized cats that pet the belly
+  for you
 
 Players meet in a **lobby**, form a party of up to 6 friends, and play together
 in a private server.
@@ -33,8 +36,8 @@ Built with [Rojo](https://rojo.space), strict Luau, Selene, StyLua and Wally.
    ```
 
 4. Press Play. The server builds the world when the place doesn't have one:
-   the cat, its pet steps, the Fluff Market, a farm, grass hills, trees and a
-   pond.
+   the cat, its pet steps, the Fluff Market, the Paw Shop, a farm, grass
+   hills, trees and a pond.
 
 To work on the lobby place, open a second Studio window and serve it on
 another port:
@@ -61,7 +64,11 @@ Wally has no packages yet. When you add one, run `wally install` and map the
   **Sell 🧭** button shows the line any time.
 - Walk down the pet steps (the dome is too steep to climb anywhere else),
   follow the dirt path to the market, and press **E** at the counter.
-- Spend coins in the **Shop**, then climb back up the steps.
+- Buy upgrades with the **Upgrades ⬆** button.
+- For tools and helper cats, take the left path from the steps to the
+  **Paw Shop** and press **E** at its counter. The shop has a **Tools** tab
+  and a **Helpers** tab. It closes when you walk away.
+- Climb back up the steps.
 
 ## World
 
@@ -74,6 +81,7 @@ hand-made model in Studio:
 | --------- | -------------------------------------- | ------------------------------ |
 | `Cat`     | the cat (and its `PetSteps`)           | a `BasePart` named `Belly`     |
 | `Market`  | the Fluff Market stall                 | a `ProximityPrompt` to sell    |
+| `PawShop` | the shop for tools and helper cats     | a `ProximityPrompt` in an `Attachment` |
 | `Farm`    | barn, silo, field, hay, chickens       | nothing                        |
 | `Scenery` | terrain, lighting, trees, pond, paths  | nothing                        |
 
@@ -113,14 +121,14 @@ src/
 ├── server/                    game place, ServerScriptService.Server
 │   ├── Systems/
 │   │   ├── DataService        load/save with session lock, autosave
-│   │   ├── WorldSystem        builds or finds the cat, market and scenery
+│   │   ├── WorldSystem        builds or finds the cat, market, shop, scenery
 │   │   ├── PettingSystem      validates pats, rolls drops
-│   │   ├── ShopSystem         sell at the market, upgrades, tools, helpers
+│   │   ├── ShopSystem         selling, upgrades, tools and helpers (shop only)
 │   │   └── HelperSystem       helper cats that pat on a timer
-│   ├── World/                 Cat, Market, Farm, Nature, Build (part helpers)
+│   ├── World/                 Cat, Market, Shop, Farm, Nature, Build
 │   └── Util/RateLimiter
 ├── client/                    game place, StarterPlayerScripts.Client
-│   └── Controllers/           State, Pet, Hud, Guide (line to the market)
+│   └── Controllers/           State, Pet, Hud, Shop, Guide (line to the market)
 └── lobby/
     ├── server/Systems/PartySystem   parties, friends-only join, teleport
     └── client/Controllers/PartyController
