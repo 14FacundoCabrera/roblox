@@ -83,25 +83,23 @@ local function render()
 	end
 end
 
-local function onDropped(itemIds: { string }, pouchFull: boolean)
-	local best: Types.ItemDef? = nil
-	local names = {}
-	for _, itemId in itemIds do
-		local item = Config.ITEMS_BY_ID[itemId]
-		if item then
-			table.insert(names, `+{item.displayName}`)
-			if not best or Config.RARITY_TIER[item.rarity] > Config.RARITY_TIER[best.rarity] then
-				best = item
-			end
-		end
+local function onPickedUp(_dropId: number, itemId: string)
+	local item = Config.ITEMS_BY_ID[itemId]
+	if item then
+		toast(`+{item.displayName}`, Config.RARITY_COLOR[item.rarity])
 	end
-	if best then
-		toast(table.concat(names, "  "), Config.RARITY_COLOR[best.rarity])
-	end
-	if pouchFull and os.clock() - lastFullWarning > FULL_WARNING_GAP then
+end
+
+local function onDropped(_drops: { Types.LooseDrop }, bellyFull: boolean)
+	if bellyFull and os.clock() - lastFullWarning > FULL_WARNING_GAP then
 		lastFullWarning = os.clock()
-		toast("Pouch full! Follow the line to the Fluff Market", Color3.fromRGB(255, 120, 120))
+		toast("The belly is covered! Pick things up first", Color3.fromRGB(255, 120, 120))
 	end
+end
+
+-- A short message under the top bar.
+function HudController.toast(text: string, color: Color3?)
+	toast(text, color)
 end
 
 function HudController.init()
@@ -140,6 +138,7 @@ function HudController.init()
 
 	StateController.changed:Connect(render)
 	Remotes.event("Dropped").OnClientEvent:Connect(onDropped)
+	Remotes.event("PickedUp").OnClientEvent:Connect(onPickedUp)
 	Remotes.event("Notify").OnClientEvent:Connect(function(message: string)
 		toast(message)
 	end)

@@ -60,6 +60,10 @@ Wally has no packages yet. When you add one, run `wally install` and map the
 
 - You spawn on the cat's belly. Hold click (or touch) on the cat to pet it.
   Pets only count while you stand on the cat.
+- Each pat shakes things out of the fur onto the belly around you. Click
+  (or tap) one to pick it up; each click picks up one thing. Rare finds
+  show their name, epic ones sparkle. Only you see your own drops, and at
+  most 30 lie on the belly at once.
 - When your pouch is full, a golden line points to the Fluff Market. The
   **Sell 🧭** button shows the line any time.
 - Walk down the pet steps (the dome is too steep to climb anywhere else),
@@ -122,13 +126,14 @@ src/
 │   ├── Systems/
 │   │   ├── DataService        load/save with session lock, autosave
 │   │   ├── WorldSystem        builds or finds the cat, market, shop, scenery
-│   │   ├── PettingSystem      validates pats, rolls drops
+│   │   ├── PettingSystem      validates pats
+│   │   ├── DropSystem         things on the belly, picking them up
 │   │   ├── ShopSystem         selling, upgrades, tools and helpers (shop only)
 │   │   └── HelperSystem       helper cats that pat on a timer
 │   ├── World/                 Cat, Market, Shop, Farm, Nature, Build
 │   └── Util/RateLimiter
 ├── client/                    game place, StarterPlayerScripts.Client
-│   └── Controllers/           State, Pet, Hud, Shop, Guide (line to the market)
+│   └── Controllers/           State, Pet, Drop, Sound, Hud, Shop, Guide
 └── lobby/
     ├── server/Systems/PartySystem   parties, friends-only join, teleport
     └── client/Controllers/PartyController
@@ -172,9 +177,18 @@ luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=sourcemap.json src
 Format locally with `stylua src`. `globalTypes.d.luau` comes from the luau-lsp
 release that matches the pinned version (see the CI file).
 
+## Sounds
+
+`Config.SOUNDS` lists every sound: a pat, a pop when things land, a
+pick-up blip (higher for rarer things, with a chime for Rare and up), and
+a purr that loops while you pet. They use sounds built into the Roblox
+client, so nothing needs uploading. The purr is off until you set its id.
+To change a sound, find one in the Creator Store (Toolbox → Audio), copy
+its id, and put `"rbxassetid://<id>"` in its entry.
+
 ## Next steps
 
 - Replace the primitive models with meshes (see **World** for the names to keep).
-- Add sounds and particles for drops, rare-drop announcements, and a rebirth
-  loop.
+- Add a real purr and meow (see **Sounds**), rare-drop announcements, and a
+  rebirth loop.
 - Add Game Passes and Developer Products (handle `ProcessReceipt` idempotently).

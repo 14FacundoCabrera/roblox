@@ -140,6 +140,20 @@ local RARITY_TIER: { [Types.Rarity]: number } = {
 	Legendary = 4,
 }
 
+-- Built-in Roblox client sounds, so the project needs no uploads. Swap any
+-- id for a Creator Store sound ("rbxassetid://123..."). An empty id turns
+-- that sound off; "purr" is off until you give it a looping purr sound.
+local SOUNDS: { [string]: Types.SoundDef } = {
+	-- every pat on the cat
+	pat = { id = "rbxasset://sounds/action_jump_land.mp3", volume = 0.5, speed = 1.7 },
+	-- something lands on the belly
+	pop = { id = "rbxasset://sounds/volume_slider.ogg", volume = 0.3, speed = 1.5 },
+	-- picking something up; rarer things play higher, Rare and up add a chime
+	pickUp = { id = "rbxasset://sounds/volume_slider.ogg", volume = 0.7, speed = 1 },
+	-- loops while you hold the pointer on the cat
+	purr = { id = "", volume = 0.4, speed = 1 },
+}
+
 local RARITY_COLOR: { [Types.Rarity]: Color3 } = {
 	Common = Color3.fromRGB(220, 220, 220),
 	Uncommon = Color3.fromRGB(120, 220, 120),
@@ -158,7 +172,7 @@ local function index<T>(list: { T }, idOf: (T) -> string): { [string]: T }
 	return table.freeze(map)
 end
 
-local function freezeAll<T>(list: { T }): { T }
+local function freezeAll<K, T>(list: { [K]: T }): { [K]: T }
 	for _, entry in list do
 		table.freeze(entry :: any)
 	end
@@ -175,6 +189,13 @@ return table.freeze({
 	PAT_SPEED_PER_LEVEL = 0.05,
 	LUCK_PER_LEVEL = 0.05,
 	MIN_PAT_COOLDOWN = 0.05,
+	-- Things lying on the belly per player. Pats past this drop nothing.
+	MAX_LOOSE_DROPS = 30,
+	-- Studs from the player to a thing on the belly they can pick up.
+	PICKUP_RANGE = 22,
+	-- Drops land this many studs (min, max) from the player.
+	DROP_SPREAD_MIN = 2.5,
+	DROP_SPREAD_MAX = 9,
 
 	ITEMS = freezeAll(ITEMS),
 	ITEMS_BY_ID = index(ITEMS, function(item: Types.ItemDef)
@@ -195,6 +216,7 @@ return table.freeze({
 
 	RARITY_TIER = table.freeze(RARITY_TIER),
 	RARITY_COLOR = table.freeze(RARITY_COLOR),
+	SOUNDS = freezeAll(SOUNDS),
 
 	-- Published place ids. Set both after publishing (see README).
 	PLACES = table.freeze({

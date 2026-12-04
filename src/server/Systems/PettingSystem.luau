@@ -1,6 +1,8 @@
 --!strict
 -- Handles pats. The client only says "I patted"; the server decides whether
--- it counts (cooldown, standing on the cat) and what drops.
+-- it counts (cooldown, standing on the cat) and what drops. Drops land on
+-- the belly (DropSystem) for the player to pick up; helper cats put theirs
+-- straight in the pouch.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +16,7 @@ local Economy = require(Util:WaitForChild("Economy"))
 local Loot = require(Util:WaitForChild("Loot"))
 
 local DataService = require(script.Parent.DataService)
+local DropSystem = require(script.Parent.DropSystem)
 local WorldSystem = require(script.Parent.WorldSystem)
 
 -- Network jitter can bunch pats together; accept one this many seconds early.
@@ -26,7 +29,6 @@ local PettingSystem = {}
 
 local rng = Random.new()
 local nextAllowed: { [Player]: number } = {}
-local dropped: RemoteEvent
 local floorParams = RaycastParams.new()
 floorParams.FilterType = Enum.RaycastFilterType.Include
 
@@ -43,8 +45,8 @@ local function isOnCat(player: Player): boolean
 	return false
 end
 
--- Rolls up to `count` drops into the pouch, stopping when it is full.
--- Returns the ids added. Used by pats and by helper cats.
+-- Rolls up to `count` drops straight into the pouch, stopping when it is
+-- full. Returns the ids added. Used by helper cats.
 function PettingSystem.grantDrops(player: Player, profile: Types.Profile, count: number): { string }
 	local space = Economy.pouchCapacity(profile) - Economy.pouchCount(profile)
 	local luck = Economy.luck(profile)
@@ -67,14 +69,12 @@ local function onPet(player: Player)
 	if profile and now >= allowedAt - JITTER and isOnCat(player) then
 		nextAllowed[player] = math.max(now, allowedAt) + Economy.patCooldown(profile)
 		profile.stats.totalPats += 1
-		local wanted = Economy.equippedTool(profile).dropsPerPat
-		local added = PettingSystem.grantDrops(player, profile, wanted)
-		dropped:FireClient(player, added, #added < wanted)
+		DropSystem.spill(player, profile, Economy.equippedTool(profile).dropsPerPat)
+		DataService.changed(player)
 	end
 end
 
 function PettingSystem.init()
-	dropped = Remotes.event("Dropped")
 	Remotes.event("Pet").OnServerEvent:Connect(onPet)
 	Players.PlayerRemoving:Connect(function(player)
 		nextAllowed[player] = nil

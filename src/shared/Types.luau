@@ -14,6 +14,24 @@ export type ItemDef = {
 	sellPrice: number,
 }
 
+-- One thing lying on the cat's belly, waiting for its owner to pick it up.
+-- Only the owner's client draws it.
+export type LooseDrop = {
+	id: number,
+	itemId: string,
+	position: Vector3,
+	-- The cat's surface normal under it, so it lies flat.
+	normal: Vector3,
+}
+
+-- A sound the client plays. `id` is an asset URL; empty turns it off.
+export type SoundDef = {
+	id: string,
+	volume: number,
+	-- PlaybackSpeed; higher sounds higher and shorter.
+	speed: number,
+}
+
 -- What you pet the cat with. One is equipped at a time.
 export type ToolDef = {
 	id: string,

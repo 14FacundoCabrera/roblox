@@ -1,6 +1,8 @@
 --!strict
 -- Hold click / touch on the cat to pet it. Sends at most one "Pet" per
 -- cooldown; the server re-checks everything, this only paces the requests.
+-- A click on something lying on the belly picks it up instead
+-- (DropController). Each pat plays a sound; the purr loops while petting.
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,10 +15,14 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Economy = require(Shared:WaitForChild("Util"):WaitForChild("Economy"))
 
+local DropController = require(script.Parent.DropController)
+local SoundController = require(script.Parent.SoundController)
 local StateController = require(script.Parent.StateController)
 
 local RAY_LENGTH = 500
 local POOF_TWEEN = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+-- The purr keeps going this long after the last pat that hit the cat.
+local PURR_HOLD = 0.6
 
 local PetController = {}
 
@@ -25,6 +31,7 @@ local holding = false
 local pointer = Vector2.zero
 local pointerIsTouch = false
 local nextPat = 0
+local lastHit = -math.huge
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Include
 
@@ -38,22 +45,27 @@ local function track(input: InputObject)
 	pointer = Vector2.new(input.Position.X, input.Position.Y)
 end
 
-local function catUnderPointer(): Vector3?
+local function pointerRay(): Ray?
 	local camera = Workspace.CurrentCamera
-	local cat = Workspace:FindFirstChild("Cat")
-	if not camera or not cat then
-		return nil
+	if camera and pointerIsTouch then
+		-- Touch positions exclude the top bar inset; mouse location includes it.
+		return camera:ScreenPointToRay(pointer.X, pointer.Y)
+	elseif camera then
+		local mouse = UserInputService:GetMouseLocation()
+		return camera:ViewportPointToRay(mouse.X, mouse.Y)
 	end
-	-- Touch positions exclude the top bar inset; mouse location includes it.
-	local ray = if pointerIsTouch
-		then camera:ScreenPointToRay(pointer.X, pointer.Y)
-		else (function()
-			local mouse = UserInputService:GetMouseLocation()
-			return camera:ViewportPointToRay(mouse.X, mouse.Y)
-		end)()
-	rayParams.FilterDescendantsInstances = { cat }
-	local result = Workspace:Raycast(ray.Origin, ray.Direction * RAY_LENGTH, rayParams)
-	return if result then result.Position else nil
+	return nil
+end
+
+local function catUnderPointer(): Vector3?
+	local ray = pointerRay()
+	local cat = Workspace:FindFirstChild("Cat")
+	if ray and cat then
+		rayParams.FilterDescendantsInstances = { cat }
+		local result = Workspace:Raycast(ray.Origin, ray.Direction * RAY_LENGTH, rayParams)
+		return if result then result.Position else nil
+	end
+	return nil
 end
 
 local function poof(position: Vector3)
@@ -76,8 +88,10 @@ function PetController.init()
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and isPointer(input) then
-			holding = true
 			track(input)
+			local ray = pointerRay()
+			-- One click picks up one thing; it doesn't start petting.
+			holding = not (ray and DropController.pickAt(ray))
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input)
@@ -100,10 +114,13 @@ function PetController.start()
 			local hit = catUnderPointer()
 			if hit then
 				nextPat = now + Economy.patCooldown(profile)
+				lastHit = now
 				pet:FireServer()
 				poof(hit)
+				SoundController.play("pat", 0.85 + math.random() * 0.3)
 			end
 		end
+		SoundController.setLooping("purr", holding and now - lastHit < PURR_HOLD)
 	end)
 end
 
