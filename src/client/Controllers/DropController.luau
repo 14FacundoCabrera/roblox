@@ -23,7 +23,7 @@ local HITBOX = 2.6
 -- Seconds before the same piece can be asked for again (if the server said
 -- no, e.g. the pouch was full).
 local RETRY_AFTER = 0.75
--- Rare and up show their name; Epic and up also sparkle.
+-- Rare and up chime when picked up; Epic and up sparkle on the belly.
 local RARE_TIER = Config.RARITY_TIER["Rare" :: Types.Rarity]
 local EPIC_TIER = Config.RARITY_TIER["Epic" :: Types.Rarity]
 local CALICO = {
@@ -170,26 +170,10 @@ local function fallbackLook(item: Types.ItemDef): Look
 	end
 end
 
--- Rare and better things sparkle and show their name.
+-- Epic and better things sparkle and glow. No name tags: you find out
+-- what you got when you pick it up.
 local function decorate(model: Model, hitbox: BasePart, item: Types.ItemDef)
 	local tier = Config.RARITY_TIER[item.rarity]
-	if tier >= RARE_TIER then
-		local tag = Instance.new("BillboardGui")
-		tag.Size = UDim2.fromOffset(120, 24)
-		tag.StudsOffset = Vector3.new(0, 1.8, 0)
-		tag.MaxDistance = 45
-		tag.LightInfluence = 0
-		local label = Instance.new("TextLabel")
-		label.Size = UDim2.fromScale(1, 1)
-		label.BackgroundTransparency = 1
-		label.Font = Enum.Font.FredokaOne
-		label.TextScaled = true
-		label.TextColor3 = Config.RARITY_COLOR[item.rarity]
-		label.TextStrokeTransparency = 0.3
-		label.Text = item.displayName
-		label.Parent = tag
-		tag.Parent = hitbox
-	end
 	if tier >= EPIC_TIER then
 		local sparkles = Instance.new("Sparkles")
 		sparkles.SparkleColor = Config.RARITY_COLOR[item.rarity]

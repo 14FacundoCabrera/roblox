@@ -16,6 +16,7 @@ local Format = require(Shared:WaitForChild("Util"):WaitForChild("Format"))
 local RateLimiter = require(script.Parent.Parent:WaitForChild("Util"):WaitForChild("RateLimiter"))
 local DataService = require(script.Parent.DataService)
 local HelperSystem = require(script.Parent.HelperSystem)
+local ToolSystem = require(script.Parent.ToolSystem)
 local WorldSystem = require(script.Parent.WorldSystem)
 
 -- Extra studs allowed past the prompt's range (lag, character size).
@@ -100,14 +101,16 @@ local function buyTool(player: Player, profile: Types.Profile, toolId: unknown)
 		and spend(player, profile, def.price)
 	then
 		profile.ownedTools[def.id] = true
-		profile.equippedTool = def.id
+		-- It goes in the hotbar and straight into the player's hand.
+		ToolSystem.sync(player, profile)
+		ToolSystem.equip(player, profile, def.id)
 	end
 end
 
-local function equipTool(_player: Player, profile: Types.Profile, toolId: unknown)
+local function equipTool(player: Player, profile: Types.Profile, toolId: unknown)
 	local def = lookup(Config.TOOLS_BY_ID, toolId)
-	if def and profile.ownedTools[def.id] then
-		profile.equippedTool = def.id
+	if def then
+		ToolSystem.equip(player, profile, def.id)
 	end
 end
 

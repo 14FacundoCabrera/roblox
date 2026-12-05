@@ -62,8 +62,8 @@ Wally has no packages yet. When you add one, run `wally install` and map the
   Pets only count while you stand on the cat.
 - The cat sheds: every half second a batch of things lands all over the
   belly, and each pat shakes more loose around you. Click (or tap) one to
-  pick it up; each click picks up one thing. Rare finds show their name,
-  epic ones sparkle. Only you see your own drops. At most 150 lie on the
+  pick it up; each click picks up one thing. Epic and better finds
+  sparkle. Only you see your own drops. At most 150 lie on the
   belly at once, and one player can get a billion, all time. Tune it all in
   `Config.luau` (`AUTO_DROP_*`, `MAX_LOOSE_DROPS`, `LIFETIME_DROP_LIMIT`).
 - When your pouch is full, a golden line points to the Fluff Market. The
@@ -74,6 +74,9 @@ Wally has no packages yet. When you add one, run `wally install` and map the
 - For tools and helper cats, take the left path from the steps to the
   **Paw Shop** and press **E** at its counter. The shop has a **Tools** tab
   and a **Helpers** tab. It closes when you walk away.
+- Tools you buy go in your hotbar and into your hand. Press a number key
+  (or tap the slot) to switch tools; the one in your hand is the one you
+  pet with. An empty hand is the bare hand.
 - Climb back up the steps.
 
 ## World
@@ -129,10 +132,11 @@ src/
 │   │   ├── DataService        load/save with session lock, autosave
 │   │   ├── WorldSystem        builds or finds the cat, market, shop, scenery
 │   │   ├── PettingSystem      validates pats
+│   │   ├── ToolSystem         owned tools as hotbar Tools, which one is held
 │   │   ├── DropSystem         things on the belly, picking them up
 │   │   ├── ShopSystem         selling, upgrades, tools and helpers (shop only)
 │   │   └── HelperSystem       helper cats that pat on a timer
-│   ├── World/                 Cat, Market, Shop, Farm, Nature, Build
+│   ├── World/                 Cat, Market, Shop, Farm, Nature, ToolModels, Build
 │   └── Util/RateLimiter
 ├── client/                    game place, StarterPlayerScripts.Client
 │   └── Controllers/           State, Pet, Drop, Sound, Hud, Shop, Guide
