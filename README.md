@@ -60,10 +60,12 @@ Wally has no packages yet. When you add one, run `wally install` and map the
 
 - You spawn on the cat's belly. Hold click (or touch) on the cat to pet it.
   Pets only count while you stand on the cat.
-- Each pat shakes things out of the fur onto the belly around you. Click
-  (or tap) one to pick it up; each click picks up one thing. Rare finds
-  show their name, epic ones sparkle. Only you see your own drops, and at
-  most 30 lie on the belly at once.
+- The cat sheds: every half second a batch of things lands all over the
+  belly, and each pat shakes more loose around you. Click (or tap) one to
+  pick it up; each click picks up one thing. Rare finds show their name,
+  epic ones sparkle. Only you see your own drops. At most 150 lie on the
+  belly at once, and one player can get a billion, all time. Tune it all in
+  `Config.luau` (`AUTO_DROP_*`, `MAX_LOOSE_DROPS`, `LIFETIME_DROP_LIMIT`).
 - When your pouch is full, a golden line points to the Fluff Market. The
   **Sell 🧭** button shows the line any time.
 - Walk down the pet steps (the dome is too steep to climb anywhere else),

@@ -235,11 +235,11 @@ local function spawnPiece(drop: Types.LooseDrop)
 	end
 end
 
-local function onDropped(drops: { Types.LooseDrop }, _bellyFull: boolean)
+local function onDropped(drops: { Types.LooseDrop }, _bellyFull: boolean, shed: boolean)
 	for _, drop in drops do
 		spawnPiece(drop)
 	end
-	if #drops > 0 then
+	if #drops > 0 and not shed then
 		SoundController.play("pop", 0.9 + math.random() * 0.3)
 	end
 end

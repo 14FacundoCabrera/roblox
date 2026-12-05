@@ -189,8 +189,17 @@ return table.freeze({
 	PAT_SPEED_PER_LEVEL = 0.05,
 	LUCK_PER_LEVEL = 0.05,
 	MIN_PAT_COOLDOWN = 0.05,
-	-- Things lying on the belly per player. Pats past this drop nothing.
-	MAX_LOOSE_DROPS = 30,
+	-- The cat sheds on its own: every AUTO_DROP_INTERVAL seconds,
+	-- AUTO_DROP_BATCH things land on each player's belly, within
+	-- AUTO_DROP_RADIUS studs of its centre.
+	AUTO_DROP_INTERVAL = 0.5,
+	AUTO_DROP_BATCH = 6,
+	AUTO_DROP_RADIUS = 28,
+	-- Things lying on the belly per player at once. Past this, nothing new
+	-- drops until some are picked up. Keeps the client from lagging.
+	MAX_LOOSE_DROPS = 150,
+	-- Things that can ever drop for one player, all time (saved in stats).
+	LIFETIME_DROP_LIMIT = 1_000_000_000,
 	-- Studs from the player to a thing on the belly they can pick up.
 	PICKUP_RANGE = 22,
 	-- Drops land this many studs (min, max) from the player.

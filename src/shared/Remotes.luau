@@ -12,8 +12,9 @@ export type RemoteName =
 	| "ProfileChanged"
 	-- client -> server: one pat (no args; the server decides what it's worth)
 	| "Pet"
-	-- server -> client: (drops: { Types.LooseDrop }, bellyFull: boolean)
-	-- new things on the belly; bellyFull when some didn't fit
+	-- server -> client: (drops: { Types.LooseDrop }, bellyFull: boolean, shed: boolean)
+	-- new things on the belly; bellyFull when some didn't fit; shed when the
+	-- cat's timer dropped them (no pop sound) rather than a pat
 	| "Dropped"
 	-- client -> server: (dropId: number) pick one thing up off the belly
 	| "PickUp"

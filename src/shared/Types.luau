@@ -82,6 +82,9 @@ export type Profile = {
 	stats: {
 		totalPats: number,
 		totalEarned: number,
+		-- Things ever dropped on the belly for this player.
+		-- Drops stop at Config.LIFETIME_DROP_LIMIT.
+		totalDrops: number,
 	},
 }
 

@@ -1,6 +1,8 @@
 --!strict
--- Things that fall out of the cat's fur when you pet it. They land on the
--- belly around you and stay there until you pick them up, one at a time.
+-- Things that fall out of the cat's fur. The cat sheds a batch all over
+-- the belly on a fast timer, and every pat shakes more loose around you.
+-- They stay there until you pick them up, one at a time. Each player can
+-- get at most Config.LIFETIME_DROP_LIMIT drops, all time (saved).
 -- The server keeps the list and decides; only the owner's client draws
 -- them (DropController). Loose drops are not saved: leaving loses them.
 
@@ -58,12 +60,21 @@ local function rootOf(player: Player): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
--- A spot on the cat's fur near `around` (not on the steps, not too steep).
-local function furSpot(cat: Model, steps: Instance?, around: Vector3): (Vector3?, Vector3?)
+-- A spot on the cat's fur `minDistance`..`maxDistance` studs from `around`
+-- (not on the steps, not too steep).
+local function furSpot(
+	cat: Model,
+	steps: Instance?,
+	around: Vector3,
+	minDistance: number,
+	maxDistance: number
+): (Vector3?, Vector3?)
 	surfaceParams.FilterDescendantsInstances = { cat }
 	for _ = 1, TRIES_PER_DROP do
 		local angle = rng:NextNumber(0, 2 * math.pi)
-		local distance = rng:NextNumber(Config.DROP_SPREAD_MIN, Config.DROP_SPREAD_MAX)
+		-- sqrt spreads them evenly over the area instead of bunching in the middle.
+		local t = math.sqrt(rng:NextNumber())
+		local distance = minDistance + (maxDistance - minDistance) * t
 		local origin = around
 			+ Vector3.new(math.cos(angle) * distance, RAY_HEIGHT, math.sin(angle) * distance)
 		local hit = Workspace:Raycast(origin, Vector3.new(0, -RAY_HEIGHT * 2, 0), surfaceParams)
@@ -75,30 +86,80 @@ local function furSpot(cat: Model, steps: Instance?, around: Vector3): (Vector3?
 	return nil, nil
 end
 
--- Rolls `count` things and lays them on the cat around the player.
-function DropSystem.spill(player: Player, profile: Types.Profile, count: number)
+-- Rolls up to `count` things and lays them on the fur around `center`.
+-- Stops at the belly limit and at the all-time limit. Returns the new
+-- drops and whether some didn't fit on the belly.
+local function scatter(
+	player: Player,
+	profile: Types.Profile,
+	count: number,
+	center: Vector3,
+	minDistance: number,
+	maxDistance: number
+): ({ Types.LooseDrop }, boolean)
+	local new: { Types.LooseDrop } = {}
 	local cat = WorldSystem.getCat()
-	local root = rootOf(player)
-	if cat and root then
-		local belly = bellyOf(player)
-		local room = Config.MAX_LOOSE_DROPS - belly.count
+	local belly = bellyOf(player)
+	local room = Config.MAX_LOOSE_DROPS - belly.count
+	local lifetimeLeft = Config.LIFETIME_DROP_LIMIT - profile.stats.totalDrops
+	if cat then
 		local steps = cat:FindFirstChild("PetSteps", true)
 		local luck = Economy.luck(profile)
-		local new: { Types.LooseDrop } = {}
-		for _ = 1, math.min(count, room) do
-			local position, normal = furSpot(cat, steps, root.Position)
+		for _ = 1, math.min(count, room, lifetimeLeft) do
+			local position, normal = furSpot(cat, steps, center, minDistance, maxDistance)
 			if position and normal then
 				nextId += 1
 				local item = Loot.roll(luck, rng)
 				belly.drops[nextId] = { itemId = item.id, position = position }
 				belly.count += 1
+				profile.stats.totalDrops += 1
 				table.insert(
 					new,
 					{ id = nextId, itemId = item.id, position = position, normal = normal }
 				)
 			end
 		end
-		dropped:FireClient(player, new, room < count)
+	end
+	return new, room < count
+end
+
+-- A pat shakes `count` things loose around the player.
+function DropSystem.spill(player: Player, profile: Types.Profile, count: number)
+	local root = rootOf(player)
+	if root then
+		local new, bellyFull = scatter(
+			player,
+			profile,
+			count,
+			root.Position,
+			Config.DROP_SPREAD_MIN,
+			Config.DROP_SPREAD_MAX
+		)
+		dropped:FireClient(player, new, bellyFull, false)
+	end
+end
+
+-- The cat sheds on its own: a batch for every player, all over the belly.
+local function shed()
+	local belly = WorldSystem.getBelly()
+	if belly then
+		for _, player in Players:GetPlayers() do
+			local profile = DataService.get(player)
+			if profile then
+				local new = scatter(
+					player,
+					profile,
+					Config.AUTO_DROP_BATCH,
+					belly.Position,
+					0,
+					Config.AUTO_DROP_RADIUS
+				)
+				-- Quietly skip a full belly; pats already say so.
+				if #new > 0 then
+					dropped:FireClient(player, new, false, true)
+				end
+			end
+		end
 	end
 end
 
@@ -139,6 +200,13 @@ function DropSystem.init()
 	Players.PlayerRemoving:Connect(function(player)
 		bellies[player] = nil
 	end)
+end
+
+function DropSystem.start()
+	while true do
+		task.wait(Config.AUTO_DROP_INTERVAL)
+		shed()
+	end
 end
 
 return DropSystem

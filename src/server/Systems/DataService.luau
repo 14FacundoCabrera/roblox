@@ -50,7 +50,7 @@ local function defaultProfile(): Types.Profile
 		ownedTools = { [Config.STARTING_TOOL] = true },
 		upgrades = {},
 		helpers = {},
-		stats = { totalPats = 0, totalEarned = 0 },
+		stats = { totalPats = 0, totalEarned = 0, totalDrops = 0 },
 	}
 end
 
