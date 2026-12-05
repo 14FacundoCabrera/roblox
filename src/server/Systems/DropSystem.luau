@@ -24,8 +24,8 @@ local WorldSystem = require(script.Parent.WorldSystem)
 
 -- Extra studs allowed past Config.PICKUP_RANGE (lag, character size).
 local PICKUP_SLACK = 6
--- Rays start this far above the player and reach twice as far down.
-local RAY_HEIGHT = 15
+-- Rays start this far above the top of the cat and go down through it.
+local RAY_MARGIN = 4
 -- Surfaces steeper than this (normal's Y below it) are skipped.
 local MIN_UP = 0.4
 local TRIES_PER_DROP = 4
@@ -43,6 +43,24 @@ local pickedUp: RemoteEvent
 local notify: RemoteEvent
 local surfaceParams = RaycastParams.new()
 surfaceParams.FilterType = Enum.RaycastFilterType.Include
+-- Top and bottom height of the cat, measured once (it never moves).
+local catSpan: { top: number, bottom: number }? = nil
+
+-- Rays must start above the cat: one that starts inside a part never hits
+-- it. (The Belly part is a big ball whose centre is deep inside the cat.)
+local function spanOf(cat: Model): { top: number, bottom: number }
+	local known = catSpan
+	if known then
+		return known
+	end
+	local frame, size = cat:GetBoundingBox()
+	local measured = {
+		top = frame.Position.Y + size.Y / 2 + RAY_MARGIN,
+		bottom = frame.Position.Y - size.Y / 2 - RAY_MARGIN,
+	}
+	catSpan = measured
+	return measured
+end
 
 local function bellyOf(player: Player): Belly
 	local belly = bellies[player]
@@ -70,14 +88,19 @@ local function furSpot(
 	maxDistance: number
 ): (Vector3?, Vector3?)
 	surfaceParams.FilterDescendantsInstances = { cat }
+	local span = spanOf(cat)
 	for _ = 1, TRIES_PER_DROP do
 		local angle = rng:NextNumber(0, 2 * math.pi)
 		-- sqrt spreads them evenly over the area instead of bunching in the middle.
 		local t = math.sqrt(rng:NextNumber())
 		local distance = minDistance + (maxDistance - minDistance) * t
-		local origin = around
-			+ Vector3.new(math.cos(angle) * distance, RAY_HEIGHT, math.sin(angle) * distance)
-		local hit = Workspace:Raycast(origin, Vector3.new(0, -RAY_HEIGHT * 2, 0), surfaceParams)
+		local origin = Vector3.new(
+			around.X + math.cos(angle) * distance,
+			span.top,
+			around.Z + math.sin(angle) * distance
+		)
+		local hit =
+			Workspace:Raycast(origin, Vector3.new(0, span.bottom - span.top, 0), surfaceParams)
 		local onSteps = hit ~= nil and steps ~= nil and hit.Instance:IsDescendantOf(steps)
 		if hit and not onSteps and hit.Normal.Y >= MIN_UP then
 			return hit.Position, hit.Normal
