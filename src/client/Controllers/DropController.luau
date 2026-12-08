@@ -16,6 +16,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local Types = require(Shared:WaitForChild("Types"))
 local Economy = require(Shared:WaitForChild("Util"):WaitForChild("Economy"))
 
+local BreathController = require(script.Parent.BreathController)
 local HudController = require(script.Parent.HudController)
 local StateController = require(script.Parent.StateController)
 local SoundController = require(script.Parent.SoundController)
@@ -37,7 +38,9 @@ local CALICO = {
 	Color3.fromRGB(250, 246, 238),
 }
 
-type Piece = { model: Model, position: Vector3 }
+-- `position` is where it lies at rest; `parts` and `rests` let it ride the
+-- cat's breathing (see moveWithBreath).
+type Piece = { model: Model, position: Vector3, parts: { BasePart }, rests: { CFrame } }
 type Look = (model: Model, frame: CFrame, rng: Random) -> ()
 
 local DropController = {}
@@ -222,7 +225,15 @@ local function spawnPiece(drop: Types.LooseDrop)
 		look(model, frame, rng)
 		decorate(model, hitbox, item)
 		model.Parent = folder
-		pieces[drop.id] = { model = model, position = drop.position }
+		local parts: { BasePart } = {}
+		local rests: { CFrame } = {}
+		for _, descendant in model:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				table.insert(parts, descendant)
+				table.insert(rests, descendant.CFrame)
+			end
+		end
+		pieces[drop.id] = { model = model, position = drop.position, parts = parts, rests = rests }
 	end
 end
 
@@ -308,7 +319,28 @@ function DropController.init()
 	Remotes.event("PickedUp").OnClientEvent:Connect(onPickedUp)
 end
 
+-- Reused every frame for one BulkMoveTo call over every piece's parts.
+local moving: { BasePart } = {}
+local frames: { CFrame } = {}
+
+-- Moves every piece with the belly as it breathes in and out.
+local function moveWithBreath()
+	table.clear(moving)
+	table.clear(frames)
+	for _, piece in pieces do
+		local offset = BreathController.offset(piece.position)
+		for i, piecePart in piece.parts do
+			table.insert(moving, piecePart)
+			table.insert(frames, piece.rests[i] + offset)
+		end
+	end
+	if #moving > 0 then
+		Workspace:BulkMoveTo(moving, frames, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+end
+
 function DropController.start()
+	RunService.RenderStepped:Connect(moveWithBreath)
 	-- Outline the piece under the mouse.
 	RunService.RenderStepped:Connect(function()
 		local camera = Workspace.CurrentCamera

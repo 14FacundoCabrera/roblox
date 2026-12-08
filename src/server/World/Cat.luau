@@ -142,32 +142,16 @@ local function spot(
 	return Build.ball(style, r * 2, center + direction.Unit * (radius + lift - r), name)
 end
 
--- Distance from the body's centre to its outer surface along `direction`,
--- and the fur colour there.
-local function bodySurface(direction: Vector3): (number, Color3)
-	local distance, color, best = Cat.BODY_RADIUS, ORANGE, -1
-	for _, patch in BODY_PATCHES do
-		local axis = patch.direction.Unit
-		local angle = math.rad(patch.angle)
-		if direction:Dot(axis) >= math.cos(angle) and patch.lift > best then
-			local r = spotRadius(Cat.BODY_RADIUS, angle, patch.lift)
-			local offset = Cat.BODY_RADIUS + patch.lift - r
-			-- Where the ray from the body's centre leaves the patch ball.
-			local b = direction:Dot(axis) * offset
-			distance = b + math.sqrt(math.max(0, b * b - offset * offset + r * r))
-			color, best = patch.color, patch.lift
-		end
-	end
-	return distance, color
-end
-
-local function buildBody(cat: Model, rng: Random): BasePart
-	Build.ball(
+local function buildBody(cat: Model): BasePart
+	-- The body and its patches swell and settle as the cat breathes
+	-- (client side, BreathController). Tagged so it can find them.
+	local body = Build.ball(
 		Build.style(cat, ORANGE, Enum.Material.Fabric),
 		Cat.BODY_RADIUS * 2,
 		Cat.BODY_CENTER,
 		"Body"
 	)
+	body:SetAttribute("Breathes", true)
 
 	local belly: BasePart? = nil
 	for _, patch in BODY_PATCHES do
@@ -181,30 +165,12 @@ local function buildBody(cat: Model, rng: Random): BasePart
 			patch.lift,
 			patch.name
 		)
+		part:SetAttribute("Breathes", true)
 		if patch.name == "Belly" then
 			belly = part
 		end
 	end
 	assert(belly, "BODY_PATCHES needs a patch named Belly")
-
-	-- Fluffy tufts, coloured like the fur under them: the fur you groom.
-	-- Not collidable, so they don't trip anyone, but clickable for petting.
-	for _ = 1, 45 do
-		local angle = math.rad(rng:NextNumber(0, 30))
-		local heading = rng:NextNumber(0, 2 * math.pi)
-		local up = Vector3.new(
-			math.sin(angle) * math.cos(heading),
-			math.cos(angle),
-			math.sin(angle) * math.sin(heading)
-		)
-		local distance, color = bodySurface(up)
-		local tuft = Build.style(cat, color:Lerp(WHITE, 0.12), Enum.Material.Fabric, false)
-		local position = Cat.BODY_CENTER + up * (distance + 0.6)
-		local look = up:Cross(Vector3.xAxis).Unit
-		local cframe = CFrame.lookAt(position, position + look, up)
-			* CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
-		Build.wedge(tuft, Vector3.new(1.2, rng:NextNumber(1.6, 2.6), 1.6), cframe, "Tuft")
-	end
 
 	return belly
 end
@@ -302,32 +268,48 @@ local function buildLegs(cat: Model)
 		Build.rod(Build.style(cat, leg.color, Enum.Material.Fabric), hip, paw, 13)
 		Build.ball(socks, 17, paw, "Paw")
 
-		-- Toe beans on the pad facing the sky.
-		local across = out:Cross(Vector3.xAxis).Unit
-		local along = out:Cross(across).Unit
-		Build.ball(beans, 7, paw + out * 7, "Bean")
-		for t = -1, 1 do
-			local toe = (out + across * t * 0.4 + along * 0.45).Unit
-			Build.ball(beans, 3.2, paw + toe * 8.2, "Bean")
+		-- Toe beans on the pad, which faces the sky. The big pad sits on top;
+		-- the four toes fan out at the paw's tip, away from the body. Built
+		-- from world directions so every paw is the same way round.
+		local sky = Vector3.yAxis
+		local outward = Vector3.new(d.X, 0, d.Z).Unit
+		local side = sky:Cross(outward).Unit
+		Build.ball(beans, 7, paw + (sky - outward * 0.25).Unit * 7, "Bean")
+		for _, t in { -1.5, -0.5, 0.5, 1.5 } do
+			local toe = (sky * 0.7 + outward * 0.65 + side * t * 0.3).Unit
+			Build.ball(beans, 3.2, paw + toe * 8.3, "Bean")
 		end
 	end
 end
 
+-- A long fluffy tail lying along the ground, hugging the body from the
+-- back (-X) round towards -Z, with the tip curling up into a hook. Calico
+-- bands of black and orange, and a white tip.
 local function buildTail(cat: Model)
-	local black = Build.style(cat, BLACK, Enum.Material.Fabric)
-	local orange = Build.style(cat, ORANGE, Enum.Material.Fabric)
-	local segments = 16
+	local styles = {
+		black = Build.style(cat, BLACK, Enum.Material.Fabric),
+		orange = Build.style(cat, ORANGE, Enum.Material.Fabric),
+		white = Build.style(cat, WHITE, Enum.Material.Fabric),
+	}
+	local segments = 44
+	local band = 6
+	local tipLength = 5
 	for i = 0, segments - 1 do
 		local t = i / (segments - 1)
-		local angle = t * math.pi * 0.8
-		local diameter = 18 - 8 * t
-		local position = Vector3.new(
-			-(GROUND_RADIUS - 4) - 42 * math.sin(angle),
-			diameter / 2 + 12 * t * t,
-			-42 * (1 - math.cos(angle))
-		)
-		-- Mostly black with orange bands.
-		Build.ball(if i % 3 == 2 then orange else black, diameter, position, "Tail")
+		-- The last 30% lifts off the ground and curls outward.
+		local curl = math.max(0, (t - 0.7) / 0.3)
+		local diameter = 17 - 9 * t + 2 * curl
+		local angle = math.pi + 1.3 * t - 0.25 * curl * curl
+		-- The first few segments tuck into the body so the tail grows out of it.
+		local tuck = 8 * math.max(0, 1 - t * 5)
+		local distance = GROUND_RADIUS + diameter / 2 - 2 + 10 * t + 9 * curl - tuck
+		local height = diameter / 2 + 20 * curl * curl
+		local position = Vector3.new(math.cos(angle) * distance, height, math.sin(angle) * distance)
+		local style = if i >= segments - tipLength
+			then styles.white
+			elseif math.floor(i / band) % 2 == 0 then styles.black
+			else styles.orange
+		Build.ball(style, diameter, position, "Tail")
 	end
 end
 
@@ -374,9 +356,12 @@ end
 function Cat.build(parent: Instance): (Model, BasePart)
 	local cat = Instance.new("Model")
 	cat.Name = "Cat"
-	local rng = Random.new(7) -- fixed seed: same cat on every server
+	-- Where the body breathes from (BreathController).
+	cat:SetAttribute("BreathCenter", Cat.BODY_CENTER)
+	-- Always on every client, whole: breathing and petting need all of it.
+	cat.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 
-	local belly = buildBody(cat, rng)
+	local belly = buildBody(cat)
 	buildHead(cat)
 	buildLegs(cat)
 	buildTail(cat)
