@@ -15,16 +15,20 @@ local Nature = require(World:WaitForChild("Nature"))
 local Shop = require(World:WaitForChild("Shop"))
 
 -- Layout (x, z). The cat sits at the origin; see World/Cat for its shape.
-local MARKET_POSITION = Vector3.new(95, 0, 185)
-local SHOP_POSITION = Vector3.new(-95, 0, 185)
+-- The market and the shop stand on either side of the foot of the steps.
+local MARKET_POSITION = Vector3.new(42, 0, 138)
+local SHOP_POSITION = Vector3.new(-42, 0, 138)
 local FARM_ORIGIN = Vector3.new(-70, 0, -210)
 local POND_CENTER = Vector3.new(-190, 0, 60)
 local POND_RADIUS = 22
-local STEPS_TO_MARKET = { Vector2.new(0, 158), Vector2.new(50, 186), Vector2.new(82, 180) }
-local STEPS_TO_SHOP = { Vector2.new(0, 158), Vector2.new(-50, 186), Vector2.new(-80, 179) }
+-- From the foot of the steps to each door (doors face the steps).
+local STEPS_TO_MARKET = { Vector2.new(0, 158), Vector2.new(28, 143) }
+local STEPS_TO_SHOP = { Vector2.new(0, 158), Vector2.new(-28, 143) }
+-- Swings out around the shop's helper statues.
 local STEPS_TO_FARM = {
 	Vector2.new(0, 158),
-	Vector2.new(-110, 150),
+	Vector2.new(-30, 180),
+	Vector2.new(-110, 162),
 	Vector2.new(-150, 40),
 	Vector2.new(-120, -100),
 	Vector2.new(-70, -180),

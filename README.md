@@ -68,11 +68,13 @@ Wally has no packages yet. When you add one, run `wally install` and map the
   `Config.luau` (`AUTO_DROP_*`, `MAX_LOOSE_DROPS`, `LIFETIME_DROP_LIMIT`).
 - When your pouch is full, a golden line points to the Fluff Market. The
   **Sell 🧭** button shows the line any time.
-- Walk down the pet steps (the dome is too steep to climb anywhere else),
-  follow the dirt path to the market, and press **E** at the counter.
+- Walk down the pet steps (the dome is too steep to climb anywhere else).
+  The Fluff Market is on your left at the foot of the steps; press
+  **E** at its counter. Players walk 60% faster than Roblox's default
+  (`CharacterWalkSpeed` 25.6 in `default.project.json`).
 - Buy upgrades with the **Upgrades ⬆** button.
-- For tools and helper cats, take the left path from the steps to the
-  **Paw Shop** and press **E** at its counter. The shop has a **Tools** tab
+- For tools and helper cats, go to the **Paw Shop**, on your right at
+  the foot of the steps, and press **E** at its counter. The shop has a **Tools** tab
   and a **Helpers** tab. It closes when you walk away.
 - Tools you buy go in your hotbar and into your hand. Press a number key
   (or tap the slot) to switch tools; the one in your hand is the one you
