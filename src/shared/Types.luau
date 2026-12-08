@@ -39,10 +39,14 @@ export type ToolDef = {
 	-- emoji shown on its shop box
 	icon: string,
 	price: number,
-	-- Seconds between pats before upgrades.
-	patCooldown: number,
-	dropsPerPat: number,
-	luck: number,
+	-- Pick-ups per second while you click or hold on things on the belly.
+	pickRate: number,
+	-- Most things one pick-up takes: the one you click plus its neighbours.
+	pickCount: number,
+	-- Neighbours within this many studs of the clicked thing come along.
+	pickRadius: number,
+	-- How far from you (studs) you can pick things up.
+	range: number,
 }
 
 export type UpgradeDef = {

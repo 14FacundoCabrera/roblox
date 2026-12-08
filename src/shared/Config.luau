@@ -24,51 +24,58 @@ local ITEMS: { Types.ItemDef } = {
 	},
 }
 
+-- Tools are for picking things up off the belly. They don't change pats
+-- or luck: pats use PAT_COOLDOWN, luck comes only from the Luck upgrade.
 local TOOLS: { Types.ToolDef } = {
 	{
 		id = "hand",
 		displayName = "Bare Hand",
 		icon = "✋",
 		price = 0,
-		patCooldown = 0.6,
-		dropsPerPat = 1,
-		luck = 0,
+		pickRate = 0.5,
+		pickCount = 1,
+		pickRadius = 0,
+		range = 8,
 	},
 	{
 		id = "rubber_glove",
 		displayName = "Rubber Glove",
 		icon = "🧤",
 		price = 150,
-		patCooldown = 0.45,
-		dropsPerPat = 1,
-		luck = 0.05,
+		pickRate = 1,
+		pickCount = 1,
+		pickRadius = 0,
+		range = 10,
 	},
 	{
 		id = "fine_comb",
 		displayName = "Fine Comb",
 		icon = "🦔",
 		price = 1200,
-		patCooldown = 0.35,
-		dropsPerPat = 2,
-		luck = 0.1,
+		pickRate = 1,
+		pickCount = 2,
+		pickRadius = 3,
+		range = 12,
 	},
 	{
 		id = "slicker_brush",
 		displayName = "Slicker Brush",
 		icon = "🖌️",
 		price = 8000,
-		patCooldown = 0.25,
-		dropsPerPat = 3,
-		luck = 0.2,
+		pickRate = 1,
+		pickCount = 3,
+		pickRadius = 5,
+		range = 14,
 	},
 	{
 		id = "vacuum",
 		displayName = "Vacuum",
 		icon = "🌪️",
 		price = 50000,
-		patCooldown = 0.12,
-		dropsPerPat = 4,
-		luck = 0.3,
+		pickRate = 1,
+		pickCount = 5,
+		pickRadius = 8,
+		range = 18,
 	},
 }
 
@@ -189,6 +196,10 @@ return table.freeze({
 	PAT_SPEED_PER_LEVEL = 0.05,
 	LUCK_PER_LEVEL = 0.05,
 	MIN_PAT_COOLDOWN = 0.05,
+	-- Seconds between pats before the Pat Speed upgrade, whatever you hold.
+	PAT_COOLDOWN = 0.6,
+	-- Things each pat shakes loose around you.
+	DROPS_PER_PAT = 1,
 	-- The cat sheds on its own: every AUTO_DROP_INTERVAL seconds,
 	-- AUTO_DROP_BATCH things land on each player's belly, within
 	-- AUTO_DROP_RADIUS studs of its centre.
@@ -200,8 +211,6 @@ return table.freeze({
 	MAX_LOOSE_DROPS = 150,
 	-- Things that can ever drop for one player, all time (saved in stats).
 	LIFETIME_DROP_LIMIT = 1_000_000_000,
-	-- Studs from the player to a thing on the belly they can pick up.
-	PICKUP_RANGE = 22,
 	-- Drops land this many studs (min, max) from the player.
 	DROP_SPREAD_MIN = 2.5,
 	DROP_SPREAD_MAX = 9,

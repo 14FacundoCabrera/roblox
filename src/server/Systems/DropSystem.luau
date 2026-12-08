@@ -1,7 +1,8 @@
 --!strict
 -- Things that fall out of the cat's fur. The cat sheds a batch all over
 -- the belly on a fast timer, and every pat shakes more loose around you.
--- They stay there until you pick them up, one at a time. Each player can
+-- They stay there until you pick them up with the tool in your hand: its
+-- pick rate, how many it takes at once, its radius and its reach. Each player can
 -- get at most Config.LIFETIME_DROP_LIMIT drops, all time (saved).
 -- The server keeps the list and decides; only the owner's client draws
 -- them (DropController). Loose drops are not saved: leaving loses them.
@@ -22,13 +23,15 @@ local RateLimiter = require(script.Parent.Parent:WaitForChild("Util"):WaitForChi
 local DataService = require(script.Parent.DataService)
 local WorldSystem = require(script.Parent.WorldSystem)
 
--- Extra studs allowed past Config.PICKUP_RANGE (lag, character size).
+-- Extra studs allowed past a tool's range (lag, character size).
 local PICKUP_SLACK = 6
 -- Rays start this far above the top of the cat and go down through it.
 local RAY_MARGIN = 4
 -- Surfaces steeper than this (normal's Y below it) are skipped.
 local MIN_UP = 0.4
 local TRIES_PER_DROP = 4
+-- Network jitter can bunch pick-ups; accept one this many seconds early.
+local JITTER = 0.1
 
 type Loose = { itemId: string, position: Vector3 }
 type Belly = { drops: { [number]: Loose }, count: number }
@@ -37,6 +40,7 @@ local DropSystem = {}
 
 local rng = Random.new()
 local bellies: { [Player]: Belly } = {}
+local nextPick: { [Player]: number } = {}
 local nextId = 0
 local dropped: RemoteEvent
 local pickedUp: RemoteEvent
@@ -186,23 +190,66 @@ local function shed()
 	end
 end
 
+type Pick = { id: number, drop: Loose, distance: number }
+
+-- The clicked thing first, then its nearest neighbours within the tool's
+-- radius, all within reach of the player, up to the tool's count.
+local function choose(
+	belly: Belly,
+	tool: Types.ToolDef,
+	root: BasePart,
+	clickedId: number,
+	clicked: Loose
+): { Pick }
+	local reach = tool.range + PICKUP_SLACK
+	local picks: { Pick } = { { id = clickedId, drop = clicked, distance = 0 } }
+	if tool.pickCount > 1 and tool.pickRadius > 0 then
+		local neighbours: { Pick } = {}
+		for id, other in belly.drops do
+			local distance = (other.position - clicked.position).Magnitude
+			if
+				id ~= clickedId
+				and distance <= tool.pickRadius
+				and (root.Position - other.position).Magnitude <= reach
+			then
+				table.insert(neighbours, { id = id, drop = other, distance = distance })
+			end
+		end
+		table.sort(neighbours, function(x: Pick, y: Pick)
+			return x.distance < y.distance
+		end)
+		for i = 1, math.min(#neighbours, tool.pickCount - 1) do
+			table.insert(picks, neighbours[i])
+		end
+	end
+	return picks
+end
+
 local function pickUp(player: Player, dropId: unknown)
 	local belly = bellies[player]
 	local profile = DataService.get(player)
 	local root = rootOf(player)
-	local drop = if belly and type(dropId) == "number" then belly.drops[dropId] else nil
-	if belly and profile and root and drop and type(dropId) == "number" then
-		-- The client checks the range first, so a miss here is just ignored.
-		local inReach = (root.Position - drop.position).Magnitude
-			<= Config.PICKUP_RANGE + PICKUP_SLACK
-		local full = Economy.pouchCount(profile) >= Economy.pouchCapacity(profile)
-		if inReach and full then
+	local clicked = if belly and type(dropId) == "number" then belly.drops[dropId] else nil
+	if belly and profile and root and clicked and type(dropId) == "number" then
+		local tool = Economy.equippedTool(profile)
+		local now = os.clock()
+		local allowedAt = nextPick[player] or 0
+		-- The client checks range and pace first, so a miss here is ignored.
+		local inReach = (root.Position - clicked.position).Magnitude <= tool.range + PICKUP_SLACK
+		local ready = now >= allowedAt - JITTER
+		local space = Economy.pouchCapacity(profile) - Economy.pouchCount(profile)
+		if inReach and ready and space <= 0 then
 			notify:FireClient(player, "Pouch full! Sell it at the Fluff Market")
-		elseif inReach then
-			belly.drops[dropId] = nil
-			belly.count -= 1
-			profile.pouch[drop.itemId] = (profile.pouch[drop.itemId] or 0) + 1
-			pickedUp:FireClient(player, dropId, drop.itemId)
+		elseif inReach and ready then
+			nextPick[player] = math.max(now, allowedAt) + 1 / tool.pickRate
+			local picks = choose(belly, tool, root, dropId, clicked)
+			for i = 1, math.min(#picks, space) do
+				local pick = picks[i]
+				belly.drops[pick.id] = nil
+				belly.count -= 1
+				profile.pouch[pick.drop.itemId] = (profile.pouch[pick.drop.itemId] or 0) + 1
+				pickedUp:FireClient(player, pick.id, pick.drop.itemId)
+			end
 			DataService.changed(player)
 		end
 	end
@@ -222,6 +269,7 @@ function DropSystem.init()
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		bellies[player] = nil
+		nextPick[player] = nil
 	end)
 end
 

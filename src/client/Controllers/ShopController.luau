@@ -37,9 +37,13 @@ end
 
 local function toolCard(grid: ScrollingFrame, def: Types.ToolDef, order: number)
 	local card = Ui.card(grid, def.icon, def.displayName, order)
-	local perSecond = string.format("%.1f", 1 / def.patCooldown)
-	card.info.Text =
-		`{def.dropsPerPat} per pat · {perSecond} pats/s\n+{math.round(def.luck * 100)}% luck`
+	local pace = if def.pickRate >= 1
+		then `{def.pickRate} pick/s`
+		else `1 pick every {1 / def.pickRate}s`
+	local reach = if def.pickCount > 1
+		then `Up to {def.pickCount} at once · radius {def.pickRadius}`
+		else "One at a time"
+	card.info.Text = `{pace} · reach {def.range}\n{reach}`
 	card.button.Activated:Connect(function()
 		local profile = StateController.get()
 		if profile and profile.ownedTools[def.id] then

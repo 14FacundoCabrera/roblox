@@ -20,14 +20,14 @@ function Economy.equippedTool(profile: Types.Profile): Types.ToolDef
 end
 
 function Economy.patCooldown(profile: Types.Profile): number
-	local base = Economy.equippedTool(profile).patCooldown
+	local base = Config.PAT_COOLDOWN
 	local level = Economy.upgradeLevel(profile, "pat_speed")
 	return math.max(Config.MIN_PAT_COOLDOWN, base * (1 - Config.PAT_SPEED_PER_LEVEL) ^ level)
 end
 
 function Economy.luck(profile: Types.Profile): number
 	local level = Economy.upgradeLevel(profile, "luck")
-	return Economy.equippedTool(profile).luck + level * Config.LUCK_PER_LEVEL
+	return level * Config.LUCK_PER_LEVEL
 end
 
 function Economy.pouchCapacity(profile: Types.Profile): number

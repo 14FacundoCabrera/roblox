@@ -191,7 +191,7 @@ function ToolModels.build(def: Types.ToolDef): Tool?
 	end
 	local tool = Instance.new("Tool")
 	tool.Name = def.displayName
-	tool.ToolTip = `{def.icon} {def.dropsPerPat} per pat`
+	tool.ToolTip = `{def.icon} up to {def.pickCount} · reach {def.range}`
 	tool.CanBeDropped = false
 	tool.RequiresHandle = true
 	tool.Grip = shape.grip

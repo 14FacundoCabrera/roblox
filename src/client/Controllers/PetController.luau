@@ -1,7 +1,7 @@
 --!strict
 -- Hold click / touch on the cat to pet it. Sends at most one "Pet" per
 -- cooldown; the server re-checks everything, this only paces the requests.
--- A click on something lying on the belly picks it up instead
+-- Holding on something lying on the belly picks it up instead
 -- (DropController). Each pat plays a sound; the purr loops while petting.
 
 local Debris = game:GetService("Debris")
@@ -89,9 +89,12 @@ function PetController.init()
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and isPointer(input) then
 			track(input)
+			holding = true
+			-- A quick tap can end before the next frame; try a pick-up now.
 			local ray = pointerRay()
-			-- One click picks up one thing; it doesn't start petting.
-			holding = not (ray and DropController.pickAt(ray))
+			if ray then
+				DropController.pickAt(ray)
+			end
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input)
@@ -110,7 +113,10 @@ function PetController.start()
 	RunService.Heartbeat:Connect(function()
 		local profile = StateController.get()
 		local now = os.clock()
-		if holding and profile and now >= nextPat then
+		-- On a piece, the hold picks things up; anywhere else on the cat, it pets.
+		local ray = if holding then pointerRay() else nil
+		local onPiece = ray ~= nil and DropController.pickAt(ray)
+		if holding and profile and not onPiece and now >= nextPat then
 			local hit = catUnderPointer()
 			if hit then
 				nextPat = now + Economy.patCooldown(profile)

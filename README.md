@@ -61,8 +61,9 @@ Wally has no packages yet. When you add one, run `wally install` and map the
 - You spawn on the cat's belly. Hold click (or touch) on the cat to pet it.
   Pets only count while you stand on the cat.
 - The cat sheds: every half second a batch of things lands all over the
-  belly, and each pat shakes more loose around you. Click (or tap) one to
-  pick it up; each click picks up one thing. Epic and better finds
+  belly, and each pat shakes more loose around you. Click, tap or hold on
+  them to pick them up. How fast, how many at once and how far away
+  depends on the tool in your hand (see **Tools**). Epic and better finds
   sparkle. Only you see your own drops. At most 150 lie on the
   belly at once, and one player can get a billion, all time. Tune it all in
   `Config.luau` (`AUTO_DROP_*`, `MAX_LOOSE_DROPS`, `LIFETIME_DROP_LIMIT`).
@@ -184,6 +185,23 @@ luau-lsp analyze --definitions=globalTypes.d.luau --sourcemap=sourcemap.json src
 
 Format locally with `stylua src`. `globalTypes.d.luau` comes from the luau-lsp
 release that matches the pinned version (see the CI file).
+
+## Tools
+
+Tools are for picking things up. They don't change pats (one every 0.6 s,
+faster with the Pat Speed upgrade) or luck (only the Luck upgrade).
+
+| Tool          | Pick-ups     | At once | Radius   | Reach    |
+| ------------- | ------------ | ------- | -------- | -------- |
+| Bare hand     | 1 every 2 s  | 1       | none     | 8 studs  |
+| Rubber glove  | 1 per second | 1       | none     | 10 studs |
+| Fine comb     | 1 per second | up to 2 | 3 studs  | 12 studs |
+| Slicker brush | 1 per second | up to 3 | 5 studs  | 14 studs |
+| Vacuum        | 1 per second | up to 5 | 8 studs  | 18 studs |
+
+"At once" takes the thing you click plus its nearest neighbours within the
+radius. Change these in `Config.TOOLS` (`pickRate`, `pickCount`,
+`pickRadius`, `range`).
 
 ## Sounds
 

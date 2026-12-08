@@ -1,7 +1,8 @@
 --!strict
 -- Draws this player's things lying on the cat's belly (hair, dust bunnies,
--- dandruff, burdock, whiskers) and picks one up per click or tap. A piece
--- only goes away when the server confirms it went in the pouch.
+-- dandruff, burdock, whiskers) and picks them up while you click or hold
+-- on them, at the pace, count, radius and reach of the tool in your hand.
+-- A piece only goes away when the server confirms it went in the pouch.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,8 +14,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Types = require(Shared:WaitForChild("Types"))
+local Economy = require(Shared:WaitForChild("Util"):WaitForChild("Economy"))
 
 local HudController = require(script.Parent.HudController)
+local StateController = require(script.Parent.StateController)
 local SoundController = require(script.Parent.SoundController)
 
 local RAY_LENGTH = 500
@@ -23,6 +26,8 @@ local HITBOX = 2.6
 -- Seconds before the same piece can be asked for again (if the server said
 -- no, e.g. the pouch was full).
 local RETRY_AFTER = 0.75
+-- Seconds between "too far" messages while holding on a far piece.
+local FAR_WARNING_GAP = 1.5
 -- Rare and up chime when picked up; Epic and up sparkle on the belly.
 local RARE_TIER = Config.RARITY_TIER["Rare" :: Types.Rarity]
 local EPIC_TIER = Config.RARITY_TIER["Epic" :: Types.Rarity]
@@ -40,6 +45,8 @@ local DropController = {}
 local folder: Folder
 local pieces: { [number]: Piece } = {}
 local asked: { [number]: number } = {}
+local nextPick = 0
+local nextFarWarning = 0
 local pickUp: RemoteEvent
 local hover: Highlight
 local rayParams = RaycastParams.new()
@@ -257,21 +264,25 @@ local function pieceAlong(ray: Ray): (number?, Piece?)
 	return nil, nil
 end
 
--- Picks up the piece under `ray`, if any. True when the click hit a piece,
--- so the click doesn't also start petting.
+-- Picks up the piece under `ray` when the tool in hand is ready, if it's
+-- in reach. Called every frame while the pointer is held. True when the
+-- pointer is on a piece, so the same hold doesn't also pet the cat.
 function DropController.pickAt(ray: Ray): boolean
 	local id, piece = pieceAlong(ray)
-	if id and piece then
+	local profile = StateController.get()
+	if id and piece and profile then
+		local tool = Economy.equippedTool(profile)
 		local character = Players.LocalPlayer.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local now = os.clock()
-		if
-			root
+		local far = root ~= nil
 			and root:IsA("BasePart")
-			and (root.Position - piece.position).Magnitude > Config.PICKUP_RANGE
-		then
-			HudController.toast("Get closer to pick that up")
-		elseif now >= (asked[id] or 0) then
+			and (root.Position - piece.position).Magnitude > tool.range
+		if far and now >= nextFarWarning then
+			nextFarWarning = now + FAR_WARNING_GAP
+			HudController.toast(`Too far! The {tool.displayName} reaches {tool.range} studs`)
+		elseif not far and now >= nextPick and now >= (asked[id] or 0) then
+			nextPick = now + 1 / tool.pickRate
 			asked[id] = now + RETRY_AFTER
 			pickUp:FireServer(id)
 		end

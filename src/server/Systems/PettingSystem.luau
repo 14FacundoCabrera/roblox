@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Util = Shared:WaitForChild("Util")
+local Config = require(Shared:WaitForChild("Config"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local Types = require(Shared:WaitForChild("Types"))
 local Economy = require(Util:WaitForChild("Economy"))
@@ -69,7 +70,7 @@ local function onPet(player: Player)
 	if profile and now >= allowedAt - JITTER and isOnCat(player) then
 		nextAllowed[player] = math.max(now, allowedAt) + Economy.patCooldown(profile)
 		profile.stats.totalPats += 1
-		DropSystem.spill(player, profile, Economy.equippedTool(profile).dropsPerPat)
+		DropSystem.spill(player, profile, Config.DROPS_PER_PAT)
 		DataService.changed(player)
 	end
 end
